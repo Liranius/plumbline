@@ -4,6 +4,8 @@
 
 第一阶段已迁入[只读诊断](../../skills/engineering-standards/scripts/inspect.mjs)、[合成样例](../../examples/dual-suite/)、[复验脚本](../../verification/dual-suite.mjs)与[双语入口](../../README.md)。参见 [MIT 许可](../../LICENSE)与[素材来源](../../THIRD_PARTY_NOTICES.md)。下表保留首版完整清单。每项在干净检出中独立通过验收后，再切换维护入口。历史实验仍引用当时的固定版本。
 
+第三阶段已完成[七份规范与条款映射](../standards-map.md)和[分发适配](../distribution.zh-CN.md)。下文的目录、风险与取舍描述保留迁移前状态。五个官方技能已改为本地选装，三份派生 schema 随包保留许可。
+
 ## 取舍与依赖
 
 | 处置 | 来源素材 | 拟放置位置和迁移条件 |

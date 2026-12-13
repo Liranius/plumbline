@@ -1,0 +1,17 @@
+Plumbline Engineering Standards
+Copyright (c) 2026 Liranius
+SPDX-License-Identifier: CC-BY-4.0
+
+Liranius licenses the original prose and tables in this directory under
+the Creative Commons Attribution 4.0 International Public License.
+https://creativecommons.org/licenses/by/4.0/
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Attribution: Liranius, Plumbline Engineering Standards, v1.18
+Source: https://github.com/Liranius/plumbline/tree/main/standards
+Adapted 2026-12-13 by the author for the Vue and repository governance
+scope. Retain attribution, link to the license and indicate changes.
+
+Original code and configuration examples intended for reuse are licensed
+separately under the MIT License in ../LICENSE. Third-party works retain
+their own licenses.

@@ -1,0 +1,4 @@
+/scripts/bundle/.runtime/
+/.trial/
+__pycache__/
+*.py[cod]

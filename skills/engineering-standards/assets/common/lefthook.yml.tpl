@@ -1,0 +1,27 @@
+glob_matcher: doublestar
+pre-commit:
+  piped: true
+  exclude:
+    - '.agents/skills/bm-*/**'
+    - 'docs/knowledge/schemas/**'
+  jobs:
+    - name: oxlint
+      glob: '**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}'
+      run: pnpm exec oxlint --fix --no-error-on-unmatched-pattern "{staged_files}"
+      stage_fixed: true
+    - name: eslint
+      glob: '**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,vue}'
+      run: pnpm exec eslint --fix --cache "{staged_files}"
+      stage_fixed: true
+    - name: stylelint
+      glob: '**/*.{css,vue}'
+      run: pnpm exec stylelint --fix "{staged_files}"
+      stage_fixed: true
+    - name: format
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern "{staged_files}"
+      stage_fixed: true
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit "{1}"

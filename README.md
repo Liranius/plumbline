@@ -24,4 +24,18 @@ Compare the [single package](examples/existing-single/) and the [Nx workspace](e
 - The inspector reads files and Git metadata. It follows explicit Nx targets and flags uncertain plugin or dynamic configuration for review.
 - The [fault checks](verification/dual-suite.mjs) and [adoption checks](verification/existing.mjs) run in temporary copies of the bundled scenarios. Neither accepts a user project as its target.
 
-The current deliverable is a standalone example and inspection scripts. There is no dependency on an installed agent Skill or knowledge service. See [MIT](LICENSE) and [material sources](THIRD_PARTY_NOTICES.md).
+## Install the Skills
+
+Read the [standards](standards/README.md) and [clause map](docs/standards-map.md) in Chinese. The [distribution guide](docs/distribution.md) covers verification, a trial installation, repeat installs, backups and restoration. From this checkout with Python 3.10+ run
+
+```sh
+python -B -X utf8 scripts/bundle/bundle.py check
+python -B -X utf8 scripts/bundle/bundle.py build
+python -B -X utf8 scripts/bundle/bundle.py install --dest .trial/skills
+```
+
+Keep [engineering-standards](skills/engineering-standards/SKILL.md) and [basic-memory-setup](skills/basic-memory-setup/SKILL.md) together. The inspector runs without installation. The knowledge runtime is installed separately.
+
+## Licenses
+
+Original tools, Skills, examples, reusable configuration and supporting guides use [MIT](LICENSE). Independent standards prose uses [CC BY 4.0](standards/LICENSE). Preserve the notices for copied materials. Three derived Basic Memory schemas retain [AGPL-3.0-or-later](skills/basic-memory-setup/assets/vue-baseline/schemas/LICENSE). The five official Skills are an optional separate import. See [sources and changes](THIRD_PARTY_NOTICES.md). You choose the license for your own business code.

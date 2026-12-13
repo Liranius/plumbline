@@ -1,0 +1,22 @@
+{
+  "bm-checkpoint/agents/openai.yaml": "a8a56189099fa417f9a0bbd29b3e7101ceca7459673f96176996d38335036568",
+  "bm-checkpoint/assets/icon.svg": "a1fea4ec105ee8257021c200ab46cd3bec32f43941676a591e7d778f3db82213",
+  "bm-checkpoint/LICENSE": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+  "bm-checkpoint/SKILL.md": "467fd74080e093498b95746ede202149e040f13639d6cb15089bf265d2f0ab9f",
+  "bm-decide/agents/openai.yaml": "e48f3b40ee438dbc0b59ca314cd97f9a25253bed72fbda8c95c8af0c320cf948",
+  "bm-decide/assets/icon.svg": "b5c35c109884581432005f3cfd8f2caf9463a2fabf05e7ccc4ee789e3222941e",
+  "bm-decide/LICENSE": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+  "bm-decide/SKILL.md": "fb037b4ea24490c5ee5b7d0823985d9198162399034c394d9c10742bab61f004",
+  "bm-orient/agents/openai.yaml": "4db3def75920edff734d395765d0b88bd64d5411e0a4b56ac5b0e07a959ed8c6",
+  "bm-orient/assets/icon.svg": "ca3c817d38be1519d112117b570b02efca81b882142120e8cd30942cdf8ab5d9",
+  "bm-orient/LICENSE": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+  "bm-orient/SKILL.md": "8ad5ee151da259cbf098f67b9255be84290da3fca9ba4f798209782c484e023c",
+  "bm-remember/agents/openai.yaml": "d9be4dab677da017e64535b71125b3f4666cf4093eb90fa35329581bda605ffb",
+  "bm-remember/assets/icon.svg": "f21e041c869b03ce2db33387af8fa1727c51cfec8e6740f5dd7bd743dff44f1b",
+  "bm-remember/LICENSE": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+  "bm-remember/SKILL.md": "7bd4e9f4705d35947dd7bd0ad75e28838130e6655267c1966b6ecc66d054bbe5",
+  "bm-writing/agents/openai.yaml": "68ad7556636c4bb5fcde4d811925bb02cef771fa8f8ca84af844c32a3577ec69",
+  "bm-writing/assets/icon.svg": "cafc3626ed1ba00002ec5dbacbb6e0e041d31d7ccbf1f28fa40050b0e4641cd4",
+  "bm-writing/LICENSE": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+  "bm-writing/SKILL.md": "f0a551d41930417774b8f55e0afdb10bb24b22bcbaba6b4b689023f0c374d832"
+}

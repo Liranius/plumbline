@@ -1,0 +1,139 @@
+{
+  "README.md": {
+    "revision": "v1.18",
+    "sha256": "d027fe4f3c2db11fc3361400b4a7b315b4f0c02fc1496f61766f03266bbbde43",
+    "review": [
+      "adoption",
+      "acceptance"
+    ],
+    "anchors": [
+      "architecture",
+      "ownership",
+      "contracts",
+      "status",
+      "adoption",
+      "migration",
+      "acceptance"
+    ],
+    "mapping": "079d8d14d1d7e667f28c56179b95a671ca440896fbfd5f8bde97886a5e6f6fcd"
+  },
+  "monorepo/工程规范.md": {
+    "revision": "v1.18",
+    "sha256": "352caa0d1a193cb271a6fada65b9625caf8ee013ccc54d6080f7258ad0e6640e",
+    "review": [
+      "repository",
+      "workspace",
+      "nx",
+      "acceptance"
+    ],
+    "anchors": [
+      "scope",
+      "environment",
+      "workspace",
+      "format",
+      "commands",
+      "workflow",
+      "hooks",
+      "ci",
+      "review",
+      "optional",
+      "hosted-security",
+      "observability",
+      "knowledge",
+      "output",
+      "exceptions",
+      "adoption",
+      "workspace-adoption",
+      "maintenance",
+      "agents",
+      "acceptance",
+      "failures"
+    ],
+    "mapping": "d4ee2b003ef3c1f6eb77ebeac8729fb2466b271225fa4daac22d690d65112acb"
+  },
+  "monorepo/工具链清单.md": {
+    "revision": "v1.18",
+    "sha256": "5802264d9570072a5c103defbb43fb885e6f33a25adfbbe759709e387f88e4c5",
+    "review": [
+      "adoption",
+      "repository",
+      "workspace"
+    ],
+    "anchors": [
+      "base",
+      "runtime",
+      "optional",
+      "boundaries",
+      "gates",
+      "ai-decisions",
+      "adoption"
+    ],
+    "mapping": "92c7b2ea5c2cc0068b75ab3912f7b12d143d001923700e50a9a99ca8ea5f4b09"
+  },
+  "frontend/通用规范.md": {
+    "revision": "v1.17",
+    "sha256": "b6182c1004ae6fb598570beef9a1cf5262437b5efe54ecfd6e648d5ce8613868",
+    "review": [
+      "vue-vite",
+      "acceptance"
+    ],
+    "anchors": [
+      "scope",
+      "types",
+      "lint",
+      "commands",
+      "testing",
+      "optional",
+      "accessibility",
+      "ui",
+      "acceptance"
+    ],
+    "mapping": "7e349e29a0814c3a286d42fdc7565fdaa3910b2de8f7063e41973225b0a9a528"
+  },
+  "frontend/工具链清单.md": {
+    "revision": "v1.17",
+    "sha256": "1da437012a42b14fa94af941b5b2df32dfa175d6468e0df5d3fd1be6e0f46462",
+    "review": [
+      "vue-vite",
+      "repository"
+    ],
+    "anchors": [
+      "base",
+      "vite",
+      "frameworks",
+      "optional",
+      "boundaries",
+      "commands"
+    ],
+    "mapping": "f853204ef9ddb01b39369dccb09afa5b2c7a52636227280c1f9be418e5656f7f"
+  },
+  "frontend/Vite适配.md": {
+    "revision": "v1.12",
+    "sha256": "dfa4e3c6df5e73ab52b5deeed622a98d07a402ae0713c4319d4a604bbe8b6d5c",
+    "review": [
+      "vue-vite"
+    ],
+    "anchors": [
+      "build",
+      "env",
+      "observability",
+      "acceptance"
+    ],
+    "mapping": "4713d6fbba2a251f629253b220898b4cd815ebaabd11f947cc0cbc647f3c9776"
+  },
+  "frontend/Vue适配.md": {
+    "revision": "v1.17",
+    "sha256": "d9d92d6949baa9e47aa73bcfebbaa820da4f78b6e2c4ec75358e0861c1971adb",
+    "review": [
+      "vue-vite",
+      "acceptance"
+    ],
+    "anchors": [
+      "tools",
+      "lint",
+      "integration",
+      "acceptance"
+    ],
+    "mapping": "8c5bf40ec03e4b66866a35a521a927c6b3ab39474011bf01dd16770b425ae9ab"
+  }
+}

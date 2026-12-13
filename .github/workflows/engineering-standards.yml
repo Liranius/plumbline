@@ -1,0 +1,60 @@
+name: Plumbline Skills
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: scripts/bundle
+
+jobs:
+  snapshot:
+    name: Check standards snapshot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare standards with the reviewed snapshot
+        run: python3 -B -X utf8 bundle.py check
+
+  tests:
+    name: Test engineering standards (${{ matrix.os }})
+    needs: snapshot
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            python: python3
+          - os: windows-latest
+            python: python
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: skills/engineering-standards/assets/common/.node-version.tpl
+          package-manager-cache: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: '12.4.2'
+          cache: false
+      - name: Build and verify the reviewed Skills
+        run: |
+          ${{ matrix.python }} -B -X utf8 bundle.py build
+          ${{ matrix.python }} -B -X utf8 bundle.py verify
+      - name: Test packaging, installation, rollback and generated projects
+        run: ${{ matrix.python }} -B -X utf8 -m unittest -v test_bundle
+      - name: Test read-only inspection, adoption and fault checks
+        working-directory: .
+        run: node --test verification/dual-suite.test.mjs verification/existing.test.mjs

@@ -1,0 +1,477 @@
+"""Offline tests in a separate skill home. No dependency install or external repo."""
+from contextlib import redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+import bundle
+
+
+class SnapshotTests(unittest.TestCase):
+    def test_unreviewed_changes_fail_without_refreshing_the_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(bundle, 'HERE', Path(tmp)):
+            snapshot = Path(tmp)/'sources.json'
+            reviewed = bundle.sources()
+            reviewed['frontend/Vue适配.md']['sha256'] = '0' * 64
+            snapshot.write_text(json.dumps(reviewed), encoding='utf-8')
+            before = snapshot.read_bytes()
+            with self.assertRaisesRegex(ValueError, 'Vue适配.md.*vue-vite'):
+                bundle.check_sources()
+            self.assertEqual(snapshot.read_bytes(), before)
+
+    def test_removed_coverage_requires_review(self):
+        coverage = bundle.COVERAGE.copy()
+        del coverage['monorepo/工程规范.md']
+        with patch.object(bundle, 'COVERAGE', coverage):
+            with self.assertRaisesRegex(ValueError, 'monorepo/工程规范.md'):
+                bundle.check_sources()
+
+
+    def test_mapping_omissions_duplicates_and_semantic_change(self):
+        path = bundle.ROOT / bundle.MAPPING
+        original = path.read_text(encoding='utf-8')
+        row = next(line for line in original.splitlines() if line.startswith('| ['))
+        real = Path.read_text
+        for replacement in ('', row + '\n' + row, row.replace('必选', '按需')):
+            with self.subTest(text=replacement[:15]):
+                def altered(item, *args, **kwargs):
+                    if item == path:
+                        return original.replace(row, replacement)
+                    return real(item, *args, **kwargs)
+
+                with patch.object(Path, 'read_text', altered), self.assertRaises(ValueError):
+                    bundle.check_sources()
+
+    def test_reviewed_sources_and_skill_bytes_are_checked_independently(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(bundle, 'HERE', Path(tmp)):
+            (Path(tmp) / 'sources.json').write_bytes(bundle.encode(bundle.sources()))
+            files = bundle.collect()
+            files['engineering-standards/scripts/scaffold.mjs'] += b'changed'
+            (Path(tmp) / 'skills.json').write_bytes(bundle.encode(bundle.hashes(files)))
+            with self.assertRaisesRegex(ValueError, 'scaffold.mjs'):
+                bundle.build(Path(tmp) / 'stale.zip')
+            self.assertFalse((Path(tmp) / 'stale.zip').exists())
+
+
+class SkillTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
+            archive = Path(tmp) / 'skills.zip'
+            bundle.build(archive)
+            cls.payload = archive.read_bytes()
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.dest = self.base/'personal skills'
+        self.archive = self.base/'skills.zip'
+        with redirect_stdout(StringIO()):
+            self.archive.write_bytes(self.payload)
+            self.files = bundle.verify(self.archive)
+            bundle.install(self.files,self.dest)
+        self.scripts = self.dest/bundle.NAMES[0]/'scripts'
+
+    def node(self, name, *args, ok=True):
+        p = subprocess.run(['node',self.scripts/(name+'.mjs'),*args],cwd=self.base,
+                           encoding='utf-8',capture_output=True,timeout=40)
+        self.assertEqual(p.returncode == 0,ok,p.stderr)
+        return p.stdout
+
+    def test_scaffold_and_inspect(self):
+        for layout in ('single','workspace','nx'):
+            with self.subTest(layout=layout):
+                root = self.base/layout
+                self.node('scaffold',root,'--layout',layout,'--dry-run')
+                self.assertFalse(root.exists())
+                self.node('scaffold',root,'--layout',layout)
+                before = bundle.tree(root)
+                facts = json.loads(self.node('inspect',root))
+                self.assertEqual(facts['layout'],layout)
+                self.assertEqual(facts['problems'],[])
+                self.assertEqual(facts['hints'],['核对运行时、pnpm 和冻结安装'])
+                self.assertTrue(facts['styleExamples'])
+                self.assertTrue(facts['evidence']['commitMsg'])
+                self.assertEqual(facts['evidence']['record'],bundle.SPEC)
+                self.assertEqual(facts['evidence']['records'][0]['path'],'README.md')
+                self.assertEqual(len(facts['e2eSuites']),1)
+                self.assertEqual(facts['e2eSuites'][0]['review'],[])
+                self.assertEqual(json.loads(before['.codex/basic-memory.json'])['basicMemory']['repository'],'local/'+layout)
+                self.assertNotIn('.agents/skills/bm-orient/LICENSE',before)
+                self.assertIn('.agents/skills/project-knowledge/SKILL.md', before)
+                bundle.links(before)
+                self.assertEqual(before['LICENSE'], self.files['engineering-standards/LICENSE'])
+                self.assertIn(b'AGPL-3.0-or-later', before['THIRD_PARTY_NOTICES.md'])
+                self.assertEqual(before['docs/knowledge/schemas/LICENSE'],
+                                 self.files['basic-memory-setup/assets/vue-baseline/schemas/LICENSE'])
+                self.assertIn('docs/knowledge/schemas/LICENSE',before)
+                for schema in ('coding-session', 'decision', 'task'):
+                    name = 'docs/knowledge/schemas/' + schema + '.md'
+                    header = before[name].decode().splitlines()
+                    fields = header[1:header.index('---', 1)]
+                    self.assertEqual([x for x in fields if x.startswith('permalink:')],
+                                     [f'permalink: {layout}/schemas/{schema}'])
+                    self.assertIn('SPDX-License-Identifier: AGPL-3.0-or-later', header)
+                    self.assertRegex(before[name].decode(), r'\d{4}-\d{2}-\d{2}: Plumbline set the project permalink')
+                self.assertEqual(before,bundle.tree(root))
+                self.node('scaffold',root,ok=False)
+                self.assertEqual(before,bundle.tree(root))
+
+    def test_schema_uses_project_not_directory_or_remote(self):
+        root = self.base / 'folder'
+        self.node('scaffold', root, '--name', 'trial-web', '--repository', 'org/other')
+        source = self.dest / 'basic-memory-setup/assets/vue-baseline/schemas'
+        for template in source.iterdir():
+            raw = template.read_bytes()
+            generated = (root / 'docs/knowledge/schemas' / template.name).read_bytes()
+            import re
+            generated = re.sub(rb'^\d{4}-\d{2}-\d{2}: Plumbline set the project permalink\.\n',
+                               b'', generated, flags=re.M)
+            self.assertEqual(generated, raw.replace(b'permalink: vue-baseline/schemas/',
+                                                    b'permalink: trial-web/schemas/', 1))
+
+    def test_multiple_playwright_suites(self):
+        root = self.base/'multi'
+        self.node('scaffold',root,'--layout','workspace')
+        pilot = root/'apps/web/e2e'
+        pilot.mkdir()
+        config = pilot/'playwright.config.ts'
+        config.write_text("export default { testDir: '.', testMatch: 'reader.spec.ts' }")
+        (pilot/'reader.spec.ts').write_text('')
+        (pilot/'tsconfig.json').write_text('{"include":["*.ts"]}')
+        (root/'apps/web/tsconfig.json').write_text('{"files":[],"references":[]}')
+        package = root/'package.json'
+        data = json.loads(package.read_text(encoding='utf-8'))
+        data['scripts']['test:e2e:pilot'] = 'playwright test --config=apps/web/e2e/playwright.config.ts'
+        data['scripts']['type-check'] = 'tsc -p tsconfig.json && pnpm --filter @multi/web run types'
+        package.write_text(json.dumps(data))
+        web = root/'apps/web/package.json'
+        app = json.loads(web.read_text(encoding='utf-8'))
+        app['scripts']['types'] = 'vue-tsc --build'
+        web.write_text(json.dumps(app))
+        eslint = root/'eslint.config.ts'
+        eslint.write_text("""export default [
+          {files:['apps/web/e2e/**/*.ts'], rules: { 'some-rule': 'error' }},
+          {...playwright.configs['flat/recommended'], files: ['e2e/**/*.ts']},
+        ]""")
+        ci = root/'.github/workflows/ci.yml'
+        ci.write_text('steps:\n  - run: pnpm test:e2e\n  # - run: pnpm test:e2e:pilot\n')
+        # The root suite cannot stand in for the web suite, even with a local tsconfig.
+        def inspect():
+            before = bundle.tree(root)
+            facts = json.loads(self.node('inspect',root))
+            self.assertEqual(before,bundle.tree(root))
+            suites = {s['config']:s for s in facts['e2eSuites']}
+            self.assertEqual(len(suites),2)
+            self.assertEqual(suites['playwright.config.ts']['review'],[])
+            return suites['apps/web/e2e/playwright.config.ts'],facts['hints']
+
+        suite,hints = inspect()
+        self.assertEqual(suite['examples'],['apps/web/e2e/reader.spec.ts'])
+        self.assertCountEqual(suite['review'],['typescript','eslint','forbidOnly','ci'])
+        self.assertTrue(any('apps/web/e2e/playwright.config.ts' in h for h in hints))
+        (root/'apps/web/tsconfig.json').write_text(
+            '{ // project reference\n "files":[], "references":[{"path":"./e2e"},],}')
+        eslint.write_text(eslint.read_text().replace("'e2e/**/*.ts'","'**/e2e/**/*.ts'"))
+        config.write_text("export default {testDir: '.', forbidOnly: Boolean(process.env.CI)}")
+        ci.write_text('steps:\n  - run: pnpm run test:e2e\n  - run: pnpm run test:e2e:pilot\n')
+        suite,hints = inspect()
+        self.assertEqual(suite['review'],[])
+        self.assertEqual(suite['typescript']['configs'],['apps/web/e2e/tsconfig.json'])
+        self.assertEqual(suite['ci'],['.github/workflows/ci.yml'])
+        self.assertFalse(any('apps/web/e2e/playwright.config.ts' in h for h in hints))
+        # Exclusions and dynamic settings must not silently count as full coverage.
+        (pilot/'tsconfig.json').write_text('{"include":["*.ts"],"exclude":["reader.spec.ts"]}')
+        config.write_text("export default {testDir: '.', forbidOnly: false /* forbidOnly: true */}")
+        suite,_ = inspect()
+        self.assertCountEqual(suite['review'],['typescript','forbidOnly'])
+
+    def test_dynamic_config_and_unclaimed_specs(self):
+        root = self.base/'demo'
+        self.node('scaffold',root,'--layout','single')
+        (root/'playwright.mobile.config.ts').write_text(
+            "require('node:fs').writeFileSync('unsafe','ran');\n"
+            "export default {testDir: process.env.SUITE, forbidOnly: flag}")
+        (root/'tests/e2e').mkdir(parents=True)
+        (root/'tests/e2e/other.spec.ts').write_text('')
+        facts = json.loads(self.node('inspect',root))
+        suites = {s['config']:s for s in facts['e2eSuites']}
+        self.assertIn('testDir',suites['playwright.mobile.config.ts']['review'])
+        self.assertIn('forbidOnly',suites['playwright.mobile.config.ts']['review'])
+        self.assertEqual(facts['unmatchedE2E']['examples'],['tests/e2e/other.spec.ts'])
+        self.assertFalse((root/'unsafe').exists())
+
+    def test_auxiliary_config_and_filtered_script(self):
+        root = self.base/'multi'
+        self.node('scaffold',root,'--layout','workspace')
+        design = root/'docs/design/demo'
+        design.mkdir(parents=True)
+        (design/'package.json').write_text('{"dependencies":{"vue":"3"}}')
+        (design/'playwright.config.ts').write_text("export default {testDir:'.'}")
+        (design/'demo.spec.ts').write_text('')
+        web = root/'apps/web'
+        (web/'pilot.ts').write_text(
+            "export default {testDir:'./e2e',testMatch:'**/*.pw.ts',forbidOnly:!!process.env.CI}")
+        (web/'e2e').mkdir()
+        (web/'e2e/real.pw.ts').write_text('')
+        (web/'e2e/helper.ts').write_text('')
+        package = root/'package.json'
+        data = json.loads(package.read_text(encoding='utf-8'))
+        data['scripts']['check:ci'] = 'pnpm run browser'
+        data['scripts']['browser'] = 'pnpm --filter @multi/web exec playwright test -c ./pilot.ts'
+        package.write_text(json.dumps(data))
+        ci = root/'.github/workflows/ci.yml'
+        ci.write_text(ci.read_text(encoding='utf-8') + '\n  - run: pnpm check:ci\n',encoding='utf-8')
+        facts = json.loads(self.node('inspect',root))
+        suites = {s['config']:s for s in facts['e2eSuites']}
+        self.assertEqual(facts['apps'],['apps/web'])
+        self.assertEqual(facts['otherVuePackages'],['docs/design/demo'])
+        self.assertEqual(suites['docs/design/demo/playwright.config.ts']['scope'],'auxiliary')
+        self.assertFalse(any('docs/design' in hint for hint in facts['hints']))
+        self.assertEqual(suites['apps/web/pilot.ts']['examples'],['apps/web/e2e/real.pw.ts'])
+        self.assertEqual(suites['apps/web/pilot.ts']['ci'],['.github/workflows/ci.yml'])
+        self.assertEqual(suites['apps/web/pilot.ts']['scripts'],['browser'])
+        self.assertEqual(suites['apps/web/pilot.ts']['forbidOnly'],'ci')
+        self.assertIn('typescript',suites['apps/web/pilot.ts']['review'])
+        ci.write_text('steps:\n  - run: pnpm exec playwright test -c pilot.ts\n'
+                      '    working-directory: apps/web\n')
+        facts = json.loads(self.node('inspect',root))
+        suites = {s['config']:s for s in facts['e2eSuites']}
+        self.assertIn('ci',suites['playwright.config.ts']['review'])
+        self.assertEqual(suites['apps/web/pilot.ts']['ci'],['.github/workflows/ci.yml'])
+
+    def test_governance_records(self):
+        root = self.base/'docs'
+        (root/'docs/knowledge').mkdir(parents=True)
+        (root/'docs/knowledge/history.md').write_text('工程规范 v9.99',encoding='utf-8')
+        (root/'docs/engineering-governance.md').write_text(
+            '# 工程治理\n## v1.18 采用决定\n按 engineering-standards 1.0.0 核查。\n'
+            '## v1.14 迁移时的历史对照\n当时依据工程规范 v1.14。',encoding='utf-8')
+        (root/'README.md').write_text('[policy](docs/local-guide.md#rules)\n[ignore](../outside.md)')
+        (self.base/'outside.md').write_text('工程规范 v2.99',encoding='utf-8')
+        (root/'docs/local-guide.md').write_text('依据全栈工程规范 v1.18。',encoding='utf-8')
+        def inspect():
+            return json.loads(self.node('inspect',root))
+
+        facts = inspect()
+        self.assertEqual(facts['evidence']['record'],'v1.18')
+        records = facts['evidence']['records']
+        self.assertEqual([r['path'] for r in records],
+                         ['docs/engineering-governance.md','docs/local-guide.md'])
+        self.assertEqual(records[0]['line'],2)
+        self.assertEqual(records[0]['skillVersion'],'1.0.0')
+        (root/'docs/工程治理.md').write_text('| 规范版本 | v1.18 |',encoding='utf-8')
+        evidence = inspect()['evidence']
+        self.assertIn('docs/工程治理.md',evidence['governanceDocs'])
+        self.assertIn({'path':'docs/工程治理.md','line':1,'version':'v1.18'},evidence['records'])
+        (root/'CONTRIBUTING.md').write_text('## 工程规范接入记录 v1.17',encoding='utf-8')
+        facts = inspect()
+        self.assertIsNone(facts['evidence'].get('record'))
+        self.assertTrue(any('版本冲突' in hint for hint in facts['hints']))
+
+    def test_legacy_record_and_ignored_examples(self):
+        root = self.base/'legacy'
+        root.mkdir()
+        (root/'README.md').write_text(
+            '<!-- 工程规范 v1.11 -->\n\n## 工程规范接入记录\n\n依据 v1.18。\n'
+            '~~~md\n工程规范 v1.19\n~~~\n> 工程规范 v1.20\n',encoding='utf-8')
+        records = json.loads(self.node('inspect',root))['evidence']['records']
+        self.assertEqual(records,[{'path':'README.md','line':5,'version':'v1.18'}])
+
+    def test_untrusted_sources(self):
+        root = self.base/'mixed'
+        self.node('scaffold',root,'--layout','workspace')
+        (root/'pnpm-workspace.yaml').write_text("packages:\n  - 'apps/*'\n  - '!apps/skip'\n")
+        (root/'lefthook.yml').write_text('pre-commit:\n  jobs: []\n')
+        (root/'apps/skip').mkdir()
+        (root/'apps/skip/package.json').write_text('{"name":"skip"}')
+        (root/'.env').write_text('secret=never-echo')
+        (root/'vite.config.js').write_text("require('node:fs').writeFileSync('unsafe','ran')")
+        (root/'package.json').write_text('bad JSON')
+        out = self.node('inspect',root)
+        self.assertNotIn('never-echo',out)
+        self.assertFalse((root/'unsafe').exists())
+        data = json.loads(out)
+        self.assertTrue(data['problems'])
+        self.assertFalse(data['evidence']['commitMsg'])
+        self.assertEqual([m['path'] for m in data['members'] if m['kind']=='member'],['apps/web'])
+
+    def test_verification_fails_closed(self):
+        (self.base/'package.json').write_text(json.dumps({'scripts':{
+            'ok':'node -v','bad':'node -e "process.exit(5)"'}}))
+        lines = self.node('verify',self.base,'ok','missing','bad',ok=False).splitlines()
+        results = [json.loads(line) for line in lines]
+        self.assertEqual([r['status'] for r in results],['通过','未运行','失败'])
+        self.assertTrue(results[-1]['exit'])
+        self.node('verify',self.base,'ok & echo unsafe',ok=False)
+
+    def test_backup_and_repeat(self):
+        local = self.dest/bundle.NAMES[0]/'local.txt'
+        local.write_text('keep')
+        with redirect_stdout(StringIO()):
+            bundle.install(self.files,self.dest)
+            bundle.install(self.files,self.dest)
+        backups = list(self.base.glob('standards-backup-*'))
+        self.assertEqual(len(backups),1)
+        self.assertEqual((backups[0]/bundle.NAMES[0]/'local.txt').read_text(),'keep')
+        self.assertEqual(bundle.tree(self.dest),self.files)
+
+    def test_repeat_does_not_replace_directories_or_touch_unmanaged_skills(self):
+        unrelated = self.dest / 'other' / 'custom.md'
+        unrelated.parent.mkdir()
+        unrelated.write_text('keep')
+        before = bundle.tree(self.dest)
+        out = StringIO()
+        with redirect_stdout(out), patch.object(Path, 'rename', side_effect=AssertionError):
+            self.assertIsNone(bundle.install(self.files, self.dest))
+        self.assertEqual(out.getvalue().count('unchanged'), 2)
+        self.assertEqual(bundle.tree(self.dest), before)
+        self.assertEqual(list(self.base.glob('standards-backup-*')), [])
+
+    def test_restore_both_skills_preserves_local_edits_and_backup(self):
+        for name in bundle.NAMES:
+            (self.dest / name / 'SKILL.md').write_bytes(b'local\r\n')
+            (self.dest / name / 'local.txt').write_bytes(b'\x00\xff')
+        edited = bundle.tree(self.dest)
+        with redirect_stdout(StringIO()):
+            backup = bundle.install(self.files, self.dest)
+            self.assertEqual(bundle.tree(backup), edited)
+            self.assertEqual(bundle.tree(self.dest), self.files)
+            replaced = bundle.restore(backup, self.dest)
+        self.assertEqual(bundle.tree(self.dest), edited)
+        self.assertEqual(bundle.tree(backup), edited)
+        self.assertEqual(bundle.tree(replaced), self.files)
+
+    def test_rollback_after_first_replacement_with_and_without_previous_install(self):
+        first, second = bundle.NAMES
+        for name in bundle.NAMES:
+            (self.dest / name / 'SKILL.md').write_text('custom')
+            (self.dest / name / 'local.txt').write_text('keep')
+        rename = Path.rename
+        for dest in (self.dest, self.base / 'empty'):
+            with self.subTest(dest=dest):
+                dest.mkdir(exist_ok=True)
+                before = bundle.tree(dest)
+
+                def fail_second(source, target):
+                    if target == dest / second and source.parent.name.startswith('.plumbline-stage-'):
+                        self.assertEqual((dest / first / 'SKILL.md').read_bytes(),
+                                         self.files[first + '/SKILL.md'])
+                        self.assertFalse(target.exists())
+                        raise OSError('interrupted second move')
+                    return rename(source, target)
+
+                with redirect_stdout(StringIO()), patch.object(Path, 'rename', fail_second):
+                    with self.assertRaisesRegex(OSError, 'interrupted second move'):
+                        bundle.install(self.files, dest)
+                self.assertEqual(bundle.tree(dest), before)
+                self.assertEqual(list(self.base.glob('standards-backup-*')), [])
+                self.assertEqual(list(self.base.glob('.plumbline-stage-*')), [])
+
+    def test_post_install_verification_failure_rolls_back_both(self):
+        for name in bundle.NAMES:
+            (self.dest / name / 'local.txt').write_text('keep')
+        before = bundle.tree(self.dest)
+        rename = Path.rename
+
+        def damaged_copy(source, target):
+            result = rename(source, target)
+            if target == self.dest / bundle.NAMES[1] and source.parent.name.startswith('.plumbline-stage-'):
+                (target / 'SKILL.md').write_text('damaged')
+            return result
+
+        with redirect_stdout(StringIO()), patch.object(Path, 'rename', damaged_copy):
+            with self.assertRaisesRegex(ValueError, 'Installation mismatch'):
+                bundle.install(self.files, self.dest)
+        self.assertEqual(bundle.tree(self.dest), before)
+
+    def test_archive_is_reproducible_and_excludes_other_materials(self):
+        second = self.base / 'again.zip'
+        with redirect_stdout(StringIO()):
+            bundle.build(second)
+        self.assertEqual(self.archive.read_bytes(), second.read_bytes())
+        with ZipFile(second) as z:
+            self.assertEqual({k.split('/')[0] for k in z.namelist()},
+                             {*bundle.NAMES, 'manifest.json'})
+            self.assertFalse(any('/official/' in k for k in z.namelist()))
+            self.assertEqual(json.loads(z.read('manifest.json'))['sources'], bundle.sources())
+
+    def test_forged_manifest_or_modified_payload_rejected_before_install(self):
+        entry = 'engineering-standards/SKILL.md'
+        before = bundle.tree(self.dest)
+        for mode in ('payload', 'hash', 'revision', 'missing', 'license'):
+            with self.subTest(mode=mode):
+                manifest = bundle.reviewed()
+                files = self.files.copy()
+                if mode in ('payload', 'hash'):
+                    files[entry] += b'local'
+                if mode == 'hash':
+                    manifest['sha256'][entry] = bundle.digest(files[entry])
+                if mode == 'revision':
+                    manifest['sources']['README.md']['revision'] = 'v9.99'
+                if mode == 'missing':
+                    del files[entry]
+                if mode == 'license':
+                    del files['basic-memory-setup/assets/vue-baseline/schemas/LICENSE']
+                with ZipFile(self.archive, 'w') as z:
+                    for key, data in files.items():
+                        z.writestr(key, data)
+                    z.writestr('manifest.json', bundle.encode(manifest))
+                with self.assertRaises(ValueError):
+                    bundle.install(bundle.verify(self.archive), self.dest)
+                self.assertEqual(bundle.tree(self.dest), before)
+
+    def test_templates_validate_links_and_licenses(self):
+        files = self.files.copy()
+        files['engineering-standards/assets/common/README.md.tpl'] += b'\n[bad](missing.md)'
+        with self.assertRaisesRegex(ValueError, 'missing.md'):
+            bundle.validate(files)
+        for key in ('engineering-standards/LICENSE', 'basic-memory-setup/LICENSE',
+                    'basic-memory-setup/assets/vue-baseline/schemas/LICENSE'):
+            with self.subTest(path=key), self.assertRaises(ValueError):
+                bundle.validate({k: v for k, v in self.files.items() if k != key})
+
+    def test_optional_skills_are_all_or_nothing(self):
+        # Stand-in bytes exercise local import without vendoring any official Skill.
+        directory = self.base / 'official'
+        root = self.base / 'demo'
+        self.node('scaffold', root, '--official-skills', directory, ok=False)
+        self.assertFalse(root.exists())
+        inventory = self.scripts.parent / 'assets/official.json'
+        pins = json.loads(inventory.read_bytes())
+        for key in pins:
+            path = directory / key
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(key.encode())
+        self.node('scaffold', root, '--official-skills', directory, ok=False)
+        self.assertFalse(root.exists())
+        inventory.write_bytes(bundle.encode(bundle.hashes(bundle.tree(directory))))
+        self.node('scaffold', root, '--official-skills', directory)
+        for key in pins:
+            self.assertEqual((root / '.agents/skills' / key).read_bytes(), key.encode())
+        self.assertIn(b'bm-remember', (root / 'THIRD_PARTY_NOTICES.md').read_bytes())
+
+    def test_existing_git_directory_and_identity_override(self):
+        root = self.base / 'folder'
+        subprocess.run(['git', 'init', '-q', root], check=True)
+        git_files = bundle.tree(root / '.git')
+        self.node('scaffold', root, '--name', 'app', '--repository', 'team/reader')
+        self.assertEqual(git_files, bundle.tree(root / '.git'))
+        config = json.loads((root / '.codex/basic-memory.json').read_bytes())['basicMemory']
+        self.assertEqual((config['primaryProject'], config['repository']), ('app', 'team/reader'))
+        self.assertIn(b'PROJECT_MEMORY_CACHE', (root / 'scripts/knowledge.mjs').read_bytes())
+
+    def test_corruption(self):
+        with ZipFile(self.archive,'a') as z:
+            z.writestr('../extra','x')
+        with self.assertRaises(ValueError):
+            bundle.verify(self.archive)
+
+
+if __name__ == '__main__':
+    unittest.main()
