@@ -2,7 +2,7 @@
 
 2026-12-13 · [实施顺序](first-release.md) · [复验依据](verification-baseline.md)
 
-下表保留首版完整清单。每项在干净检出中独立通过验收后，再切换维护入口。历史实验仍引用当时的固定版本。
+第一阶段已迁入[只读诊断](../../skills/engineering-standards/scripts/inspect.mjs)、[合成样例](../../examples/dual-suite/)、[复验脚本](../../verification/dual-suite.mjs)与[双语入口](../../README.md)。参见 [MIT 许可](../../LICENSE)与[素材来源](../../THIRD_PARTY_NOTICES.md)。下表保留首版完整清单。每项在干净检出中独立通过验收后，再切换维护入口。历史实验仍引用当时的固定版本。
 
 ## 取舍与依赖
 

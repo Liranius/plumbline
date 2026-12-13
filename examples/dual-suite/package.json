@@ -1,0 +1,26 @@
+{
+  "name": "plumbline-dual-suite",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.4.2",
+  "engines": {
+    "node": ">=24.21.0 <25",
+    "pnpm": "12.4.2"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit -p tsconfig.json && pnpm --filter @counter/web run types",
+    "lint": "eslint e2e apps/web/e2e",
+    "build": "pnpm --filter @counter/web run build",
+    "preview": "pnpm --filter @counter/web run preview",
+    "test:e2e": "playwright test",
+    "test:keyboard": "playwright test --config apps/web/e2e/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "24.13.6",
+    "@typescript-eslint/parser": "8.70.0",
+    "eslint": "10.11.0",
+    "eslint-plugin-playwright": "2.12.0",
+    "typescript": "6.0.3"
+  }
+}

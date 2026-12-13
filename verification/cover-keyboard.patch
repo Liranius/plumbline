@@ -1,0 +1,46 @@
+diff --git a/tsconfig.json b/tsconfig.json
+--- a/tsconfig.json
++++ b/tsconfig.json
+@@ -9,4 +9,4 @@
+     "skipLibCheck": true
+   },
+-  "include": ["playwright*.ts", "e2e/**/*.ts"]
++  "include": ["playwright*.ts", "e2e/**/*.ts", "apps/web/e2e/**/*.ts"]
+ }
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -8,5 +8,5 @@
+   },
+   {
+-    files: ['e2e/**/*.spec.ts'],
++    files: ['e2e/**/*.spec.ts', 'apps/web/e2e/**/*.spec.ts'],
+     plugins: { playwright },
+     rules: { 'playwright/no-focused-test': 'error' },
+diff --git a/apps/web/e2e/playwright.config.ts b/apps/web/e2e/playwright.config.ts
+--- a/apps/web/e2e/playwright.config.ts
++++ b/apps/web/e2e/playwright.config.ts
+@@ -5,4 +5,4 @@
+   ...shared,
+   testDir: '.',
+-  forbidOnly: false,
++  forbidOnly: Boolean(process.env.CI),
+ });
+diff --git a/docs/engineering-governance.md b/docs/engineering-governance.md
+new file mode 100644
+--- /dev/null
++++ b/docs/engineering-governance.md
+@@ -0,0 +1,13 @@
++# Keyboard test coverage
++
++## Engineering standards v1.18
++
++Accepted for the two browser suites only. Both run in CI. A local tsconfig
++and a successful browser run left the keyboard suite outside the root checks.
++Keep the two entry points and check their files independently.
++
++- [Root types](../tsconfig.json) includes the keyboard tests.
++- [Playwright lint rule](../eslint.config.mjs) rejects focused tests in both suites.
++- [Keyboard configuration](../apps/web/e2e/playwright.config.ts) rejects them in CI too.
++
++Recheck both suites when these files or the CI commands change.
