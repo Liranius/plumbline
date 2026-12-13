@@ -44,7 +44,9 @@ python -B -X utf8 scripts/bundle/bundle.py restore --backup BACKUP_PATH --dest .
 
 ```sh
 python -B -X utf8 -m unittest discover -s scripts/bundle -v
-node --test verification/dual-suite.test.mjs verification/existing.test.mjs
+node --test verification/dual-suite.test.mjs verification/existing.test.mjs verification/new-projects.test.mjs
 ```
 
 测试在临时目录运行，包含损坏包、重复安装、修改备份、恢复、第二套技能替换中断和三种生成结果的检查。完整浏览器复验见[快速开始](quickstart.zh-CN.md)。
+
+完整新建工程验收见[三种布局复验](new-projects.zh-CN.md)。

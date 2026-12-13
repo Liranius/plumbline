@@ -36,7 +36,7 @@ jobs:
           - os: windows-latest
             python: python
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,4 +57,8 @@ jobs:
         run: ${{ matrix.python }} -B -X utf8 -m unittest -v test_bundle
       - name: Test read-only inspection, adoption and fault checks
         working-directory: .
-        run: node --test verification/dual-suite.test.mjs verification/existing.test.mjs
+        run: node --test verification/dual-suite.test.mjs verification/existing.test.mjs verification/new-projects.test.mjs
+      - name: Verify all three generated projects with Chromium
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: .
+        run: node verification/new-projects.mjs --install-browser

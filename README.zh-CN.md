@@ -36,6 +36,10 @@ python -B -X utf8 scripts/bundle/bundle.py install --dest .trial/skills
 
 [工程接入](skills/engineering-standards/SKILL.md)与[知识接入](skills/basic-memory-setup/SKILL.md)两个目录应保持同级。只读诊断无需安装 Skill，知识运行时另行安装。
 
+## 从安装包新建工程
+
+[三种布局验收](docs/new-projects.zh-CN.md)从 ZIP 生成单包、pnpm 工作区与 Nx 工程。在独立克隆中验证冻结安装、故障拦截、提交治理和生产冒烟。知识服务与只读 Codex 新会话可单独启用。
+
 ## 许可
 
 自有工具、Skill、样例、可复用配置与配套指南采用 [MIT](LICENSE)，独立规范正文采用 [CC BY 4.0](standards/LICENSE)。复制材料时保留相应声明。三份 Basic Memory 派生 schema 保留 [AGPL-3.0-or-later](skills/basic-memory-setup/assets/vue-baseline/schemas/LICENSE)，五个官方技能可独立导入。详见[来源与修改](THIRD_PARTY_NOTICES.md)。自行编写的业务代码由其权利人决定授权。

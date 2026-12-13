@@ -50,7 +50,12 @@ export function snapshot(root) {
 }
 
 // All commands, arguments and target files are fixed here. Never accept a user project as a target.
-export function command(root, program, args, { port, allowFailure = false } = {}) {
+export function command(
+  root,
+  program,
+  args,
+  { port, allowFailure = false, env: extra, timeout = 300_000 } = {},
+) {
   const env = {
     ...process.env,
     NX_DAEMON: 'false',
@@ -61,6 +66,7 @@ export function command(root, program, args, { port, allowFailure = false } = {}
     CI: 'true',
     NO_COLOR: '1',
     PLAYWRIGHT_HTML_OPEN: 'never',
+    ...extra,
   };
   for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'FORCE_COLOR'])
     delete env[key];
@@ -71,7 +77,7 @@ export function command(root, program, args, { port, allowFailure = false } = {}
     env,
     encoding: 'utf8',
     windowsHide: true,
-    timeout: 300_000,
+    timeout,
     maxBuffer: 8 * 1024 * 1024,
   });
   if (result.error) throw result.error;

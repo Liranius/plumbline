@@ -100,3 +100,7 @@ node verification/existing.mjs
 ```sh
 node --test verification/dual-suite.test.mjs verification/existing.test.mjs
 ```
+
+## 6. 从安装包验收新工程
+
+[新建工程指南](new-projects.zh-CN.md)覆盖三种布局的干净检出、安装反例、真实提交、Chromium 和 Git 历史改写。使用独立知识服务和全新 Codex 会话时，分别启用对应选项。

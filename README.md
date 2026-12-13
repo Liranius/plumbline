@@ -36,6 +36,10 @@ python -B -X utf8 scripts/bundle/bundle.py install --dest .trial/skills
 
 Keep [engineering-standards](skills/engineering-standards/SKILL.md) and [basic-memory-setup](skills/basic-memory-setup/SKILL.md) together. The inspector runs without installation. The knowledge runtime is installed separately.
 
+## Verify generated applications
+
+[Exercise all three layouts](docs/new-projects.md) from the installed ZIP. Clean clones test frozen installation, failure handling, commit hooks and production browser behavior. Live knowledge services and fresh read-only Codex sessions are opt-in.
+
 ## Licenses
 
 Original tools, Skills, examples, reusable configuration and supporting guides use [MIT](LICENSE). Independent standards prose uses [CC BY 4.0](standards/LICENSE). Preserve the notices for copied materials. Three derived Basic Memory schemas retain [AGPL-3.0-or-later](skills/basic-memory-setup/assets/vue-baseline/schemas/LICENSE). The five official Skills are an optional separate import. See [sources and changes](THIRD_PARTY_NOTICES.md). You choose the license for your own business code.

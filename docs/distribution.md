@@ -44,7 +44,9 @@ The [generator](../skills/engineering-standards/scripts/scaffold.mjs) accepts a 
 
 ```sh
 python -B -X utf8 -m unittest discover -s scripts/bundle -v
-node --test verification/dual-suite.test.mjs verification/existing.test.mjs
+node --test verification/dual-suite.test.mjs verification/existing.test.mjs verification/new-projects.test.mjs
 ```
 
 These tests use disposable directories for archive corruption, repeat installation, backups, restoration, interruption during the second replacement and generated project checks. See the [quick start](quickstart.md) for browser verification.
+
+See [generated project verification](new-projects.md) for the full three-layout run.

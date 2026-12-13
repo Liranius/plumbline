@@ -100,3 +100,7 @@ For dependency-free inspection and failure tests only, run
 ```sh
 node --test verification/dual-suite.test.mjs verification/existing.test.mjs
 ```
+
+## 6. Verify newly generated applications
+
+The [new project guide](new-projects.md) covers clean clones, install failures, real commits, Chromium and rewritten Git history for all three layouts. Live knowledge services and a fresh Codex session are opt-in.
