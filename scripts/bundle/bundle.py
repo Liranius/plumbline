@@ -8,7 +8,7 @@ import posixpath
 import re
 import stat
 import tempfile
-from zipfile import BadZipFile, ZipFile, ZipInfo, ZIP_DEFLATED
+from zipfile import BadZipFile, ZipFile, ZipInfo, ZIP_STORED
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -250,7 +250,8 @@ def build(archive):
         for key, data in sorted(files.items()):
             entry = ZipInfo(key)
             entry.create_system = 3
-            z.writestr(entry, data, compress_type=ZIP_DEFLATED)
+            # Keep the archive reproducible across zlib and zlib-ng builds of Python.
+            z.writestr(entry, data, compress_type=ZIP_STORED)
     print(archive, digest(archive.read_bytes()))
 
 

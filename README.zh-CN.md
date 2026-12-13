@@ -1,18 +1,28 @@
 # Plumbline
 
-[English](README.md) · [中文快速开始](docs/quickstart.zh-CN.md) · [Quick start](docs/quickstart.md)
+[English](README.md) · [快速开始](docs/quickstart.zh-CN.md) · [适用范围](docs/scope.zh-CN.md) · [验收示例](docs/acceptance.zh-CN.md) · [首版候选](docs/release-candidate.zh-CN.md)
 
 Plumbline 帮助开发者和编程助手确认工程检查到底覆盖了哪些测试。第一个样例是一个 Vue 计数器。两套 Chromium 测试都能通过，其中一套仍会放过类型错误和独占用例。
 
+适用于 Vue 3、Vite、TypeScript 的单包、pnpm 工作区和 Nx 工程。[候选清单](docs/release-candidate.zh-CN.md)区分验收结果和发布前待定事项。Skill 版本 1.1.0 与规范修订 v1.18 分别编号。
+
 ## 试用只读诊断
 
-准备 Node.js 24.21.0 和 Git，在仓库根目录运行
+准备 Node.js 24.21.0 和 Git，在可信的 Plumbline 源码检出根目录运行下面的命令。
 
 ```sh
 node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summary zh
 ```
 
-在键盘套件下查找 `typescript, eslint, forbidOnly`。诊断无需安装项目依赖。[快速开始](docs/quickstart.zh-CN.md)会引导你复现漏检，在临时副本中应用[最小修复](verification/cover-keyboard.patch)，再用两套测试验证生产构建。
+找到 `apps/web/e2e/playwright.config.ts`，核对其提示 `typescript, eslint, forbidOnly`。可以跳过辅助文档示例。诊断无需安装项目依赖。[快速开始](docs/quickstart.zh-CN.md)会引导你复现漏检，在临时副本中应用[最小修复](verification/cover-keyboard.patch)，再用两套测试验证生产构建。
+
+准备 pnpm 12.4.2、网络连接和 Chromium 系统库后，即可复现三项漏检并验证修复效果。
+
+```sh
+node verification/dual-suite.mjs --install-browser
+```
+
+最后一行应以 `PASS` 开头。请先[对照诊断和恢复结果](docs/acceptance.zh-CN.md)，再决定如何改动自己的项目。
 
 ## 存量工程接入
 
@@ -26,11 +36,12 @@ node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summ
 
 ## 安装两套 Skill
 
-查阅[工程规范](standards/README.md)和[条款映射](docs/standards-map.md)。[分发指南](docs/distribution.zh-CN.md)说明怎样校验、试装、备份与恢复。使用 Python 3.10+ 在仓库根目录运行
+查阅[工程规范](standards/README.md)和[条款映射](docs/standards-map.md)。[分发指南](docs/distribution.zh-CN.md)说明怎样校验、试装、备份与恢复。使用 Python 3.10+（Ubuntu 上使用 `python3`），在仓库根目录选择新的试装目录。
 
 ```sh
 python -B -X utf8 scripts/bundle/bundle.py check
 python -B -X utf8 scripts/bundle/bundle.py build
+python -B -X utf8 scripts/bundle/bundle.py verify
 python -B -X utf8 scripts/bundle/bundle.py install --dest .trial/skills
 ```
 
@@ -42,4 +53,8 @@ python -B -X utf8 scripts/bundle/bundle.py install --dest .trial/skills
 
 ## 许可
 
-自有工具、Skill、样例、可复用配置与配套指南采用 [MIT](LICENSE)，独立规范正文采用 [CC BY 4.0](standards/LICENSE)。复制材料时保留相应声明。三份 Basic Memory 派生 schema 保留 [AGPL-3.0-or-later](skills/basic-memory-setup/assets/vue-baseline/schemas/LICENSE)，五个官方技能可独立导入。详见[来源与修改](THIRD_PARTY_NOTICES.md)。自行编写的业务代码由其权利人决定授权。
+- [MIT](LICENSE) 适用于 Plumbline 自有工具、两套 Skill、样例、可复用模板、配置和配套指南。复制材料时保留 MIT 声明。
+- [CC BY 4.0](standards/LICENSE) 适用于独立规范正文和条款映射。保留署名并说明改动。规范中供复用的自有代码和配置示例采用 MIT。
+- [AGPL-3.0-or-later](skills/basic-memory-setup/assets/vue-baseline/schemas/LICENSE) 适用于三份 Basic Memory 派生 schema，也适用于单独导入的五个官方技能。默认 ZIP 不含这五个技能。
+
+生成工程根目录保留 `LICENSE` 和 `THIRD_PARTY_NOTICES.md`，schema 许可位于 `docs/knowledge/schemas/`。详见[来源与修改](THIRD_PARTY_NOTICES.md)。自行编写的业务代码由其权利人决定授权。

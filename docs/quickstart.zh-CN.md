@@ -1,8 +1,10 @@
 # 找出漏检的 Playwright 套件
 
-[English](quickstart.md) · [Plumbline](../README.zh-CN.md)
+[English](quickstart.md) · [Plumbline](../README.zh-CN.md) · [适用范围](scope.zh-CN.md) · [验收示例](acceptance.zh-CN.md)
 
-两套浏览器测试都能通过，键盘套件却漏掉了三项检查。以下命令从 Plumbline 仓库根目录运行。只有复验步骤会安装依赖和运行样例。
+两套浏览器测试都能通过，键盘套件却漏掉了三项检查。以下命令从 Plumbline 仓库根目录运行。第 1、2 步无需安装，只读走查到第 2 步即可结束。
+
+使用包含 `examples/`、`skills/` 和 `verification/` 的可信源码。单独的 Skill ZIP 不含样例和复验脚本。可解开同批源码归档，也可在已有仓库中执行 `git clone --no-local . ../plumbline-trial` 后进入新目录。Git 克隆只包含已提交的内容。
 
 ## 1. 安装前先诊断
 
@@ -102,5 +104,20 @@ node --test verification/dual-suite.test.mjs verification/existing.test.mjs
 ```
 
 ## 6. 从安装包验收新工程
+
+另需 Python 3.10+，沿用第 3 步的浏览器。脚本在临时目录试装两套 Skill，验收三种新工程，每种布局各输出一次 `PASS`。
+
+```sh
+node verification/new-projects.mjs
+```
+
+要保留自己的新工程，先按[分发指南](distribution.zh-CN.md)试装，在仓库旁选择一个新目录。核对预览后再执行第二条命令。其他两种布局可将 `single` 替换为 `workspace` 或 `nx`。
+
+```sh
+node .trial/skills/engineering-standards/scripts/scaffold.mjs ../reader --layout single --name reader --dry-run
+node .trial/skills/engineering-standards/scripts/scaffold.mjs ../reader --layout single --name reader
+```
+
+首次安装前检查生成的 README、仓库标识和许可声明。复核并提交锁文件，后续克隆使用冻结安装。
 
 [新建工程指南](new-projects.zh-CN.md)覆盖三种布局的干净检出、安装反例、真实提交、Chromium 和 Git 历史改写。使用独立知识服务和全新 Codex 会话时，分别启用对应选项。

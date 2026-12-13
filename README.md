@@ -1,18 +1,28 @@
 # Plumbline
 
-[简体中文](README.zh-CN.md) · [Quick start](docs/quickstart.md) · [中文快速开始](docs/quickstart.zh-CN.md)
+[简体中文](README.zh-CN.md) · [Quick start](docs/quickstart.md) · [Scope](docs/scope.md) · [Acceptance examples](docs/acceptance.md) · [First release candidate](docs/release-candidate.md)
 
 Plumbline helps developers and coding agents check which tests their engineering rules actually cover. The first example is a Vue counter with two green Chromium suites. One suite can still admit a type error and a focused test.
 
+Use it on Vue 3, Vite and TypeScript projects in a single package, a pnpm workspace or Nx. The [candidate checklist](docs/release-candidate.md) separates results from outstanding release decisions. The Skills version (1.1.0) and standards revision (v1.18) have their own numbering.
+
 ## Try the read-only inspection
 
-From the checkout root with Node.js 24.21.0 and Git, run
+Open a trusted source checkout with Git and Node.js 24.21.0. Run this at its root.
 
 ```sh
 node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summary en
 ```
 
-Look for `typescript, eslint, forbidOnly` under the keyboard suite. Inspection needs no package installation. The [walkthrough](docs/quickstart.md) demonstrates each gap, applies a [small repair](verification/cover-keyboard.patch) in a temporary copy and verifies both suites against a production build.
+Find `apps/web/e2e/playwright.config.ts` and its review list `typescript, eslint, forbidOnly`. Ignore the auxiliary documentation example. Inspection needs no package installation. The [walkthrough](docs/quickstart.md) demonstrates each gap, applies a [small repair](verification/cover-keyboard.patch) in a temporary copy and verifies both suites against a production build.
+
+With pnpm 12.4.2, network access and Chromium system libraries, reproduce all three failures and their recovery.
+
+```sh
+node verification/dual-suite.mjs --install-browser
+```
+
+The last line should start with `PASS`. [Compare the actual diagnostics](docs/acceptance.md) before applying any changes in your own project.
 
 ## Existing applications
 
@@ -26,11 +36,12 @@ Compare the [single package](examples/existing-single/) and the [Nx workspace](e
 
 ## Install the Skills
 
-Read the [standards](standards/README.md) and [clause map](docs/standards-map.md) in Chinese. The [distribution guide](docs/distribution.md) covers verification, a trial installation, repeat installs, backups and restoration. From this checkout with Python 3.10+ run
+Read the [standards](standards/README.md) and [clause map](docs/standards-map.md) in Chinese. The [distribution guide](docs/distribution.md) covers verification, a trial installation, repeat installs, backups and restoration. Use Python 3.10+ (`python3` on Ubuntu) and a new trial directory.
 
 ```sh
 python -B -X utf8 scripts/bundle/bundle.py check
 python -B -X utf8 scripts/bundle/bundle.py build
+python -B -X utf8 scripts/bundle/bundle.py verify
 python -B -X utf8 scripts/bundle/bundle.py install --dest .trial/skills
 ```
 
@@ -42,4 +53,8 @@ Keep [engineering-standards](skills/engineering-standards/SKILL.md) and [basic-m
 
 ## Licenses
 
-Original tools, Skills, examples, reusable configuration and supporting guides use [MIT](LICENSE). Independent standards prose uses [CC BY 4.0](standards/LICENSE). Preserve the notices for copied materials. Three derived Basic Memory schemas retain [AGPL-3.0-or-later](skills/basic-memory-setup/assets/vue-baseline/schemas/LICENSE). The five official Skills are an optional separate import. See [sources and changes](THIRD_PARTY_NOTICES.md). You choose the license for your own business code.
+- [MIT](LICENSE) covers Plumbline's original tools, two Skills, examples, reusable templates and configuration, and supporting guides. Keep the MIT notice with copied material.
+- [CC BY 4.0](standards/LICENSE) covers the independent standards prose and clause map. Preserve attribution and identify changes. Reusable code and configuration examples in the standards use MIT.
+- [AGPL-3.0-or-later](skills/basic-memory-setup/assets/vue-baseline/schemas/LICENSE) applies to three derived Basic Memory schemas and to the five official Skills if separately imported. The default ZIP omits those five Skills.
+
+Generated projects carry `LICENSE` and `THIRD_PARTY_NOTICES.md` at the root and the schema license in `docs/knowledge/schemas/`. See [sources and changes](THIRD_PARTY_NOTICES.md). You choose the license for your own business code.

@@ -2,7 +2,7 @@
 
 [简体中文](distribution.zh-CN.md) · [Clause map](standards-map.md) · [Material sources](../THIRD_PARTY_NOTICES.md)
 
-Work from a trusted Plumbline checkout with Python 3.10 or later. Packaging uses the standard library. The examples and tests use Git, Node.js 24.21.0 and pnpm 12.4.2. Version 1.1.0 identifies the Skills. The standards overview is v1.18. Plumbline releases have a separate lifecycle.
+Work from a trusted Plumbline checkout with Python 3.10 or later. On Ubuntu use `python3` wherever a command starts with `python`. Packaging uses the standard library. The examples and tests use Git, Node.js 24.21.0 and pnpm 12.4.2. Version 1.1.0 identifies the Skills. The standards overview is v1.18. Plumbline releases have a separate lifecycle.
 
 ## Check and build
 
@@ -14,7 +14,7 @@ python -B -X utf8 scripts/bundle/bundle.py verify
 
 The read-only check compares seven sources, section mappings, guide and asset paths, notices and the two Skill trees. Standards use SHA-256 after LF normalization. Payload hashes cover exact bytes. After reviewing the clauses, implementation, licenses and failure cases, maintainers can run `python -B -X utf8 scripts/bundle/bundle.py snapshot` and inspect both JSON diffs. CI never refreshes them.
 
-The default output is `scripts/bundle/.runtime/plumbline-skills-1.1.0.zip`. Use `--archive PATH` to select another location. Its only top-level entries are manifest.json and the engineering-standards and basic-memory-setup directories. Keep the matching verifier and trusted [sources.json](../scripts/bundle/sources.json) and [skills.json](../scripts/bundle/skills.json) when installing. Verification compares the manifest, inventory and each file. Authenticate the publisher independently.
+The default output is `scripts/bundle/.runtime/plumbline-skills-1.1.0.zip`. Use `--archive PATH` to select another location. Its only top-level entries are manifest.json and the engineering-standards and basic-memory-setup directories. Keep the matching verifier and trusted [sources.json](../scripts/bundle/sources.json) and [skills.json](../scripts/bundle/skills.json) when installing. Verification compares the manifest, inventory and each file. Authenticate the publisher independently. The [candidate ZIP](release-candidate.md) stores files uncompressed in a fixed order so the digest is independent of the compression library.
 
 ## Try an isolated installation
 

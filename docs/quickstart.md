@@ -1,8 +1,10 @@
 # Find a missed Playwright suite
 
-[简体中文](quickstart.zh-CN.md) · [Plumbline](../README.md)
+[简体中文](quickstart.zh-CN.md) · [Plumbline](../README.md) · [Scope](scope.md) · [Acceptance examples](acceptance.md)
 
-Both browser suites can pass while the keyboard tests escape three checks. Start at the Plumbline checkout root. Only the verification step installs dependencies or runs the sample.
+Both browser suites can pass while the keyboard tests escape three checks. Start at the Plumbline checkout root. Steps 1 and 2 need no install. Stop after step 2 for a read-only review.
+
+Use a trusted source checkout containing `examples/`, `skills/` and `verification/`. The standalone Skills ZIP omits the examples and verifiers. Extract the matching source archive or run `git clone --no-local . ../plumbline-trial` in an existing checkout and open the new directory. Git clones include only committed changes.
 
 ## 1. Inspect before installing
 
@@ -102,5 +104,20 @@ node --test verification/dual-suite.test.mjs verification/existing.test.mjs
 ```
 
 ## 6. Verify newly generated applications
+
+Add Python 3.10+ and reuse the browser from step 3. The verifier installs both Skills in a temporary directory and checks three new projects. Expect one `PASS` per layout.
+
+```sh
+node verification/new-projects.mjs
+```
+
+To keep a new project, follow the [trial installation](distribution.md) and choose a new directory next to the checkout. Review the preview before running the second command. Replace `single` with `workspace` or `nx` for the other layouts.
+
+```sh
+node .trial/skills/engineering-standards/scripts/scaffold.mjs ../reader --layout single --name reader --dry-run
+node .trial/skills/engineering-standards/scripts/scaffold.mjs ../reader --layout single --name reader
+```
+
+Review the generated README, repository identity and notices before the first install. Commit the reviewed lockfile and use frozen installation for subsequent clones.
 
 The [new project guide](new-projects.md) covers clean clones, install failures, real commits, Chromium and rewritten Git history for all three layouts. Live knowledge services and a fresh Codex session are opt-in.

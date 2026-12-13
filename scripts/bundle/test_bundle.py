@@ -3,11 +3,12 @@ from contextlib import redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
-from zipfile import ZipFile
+from zipfile import ZipFile, ZIP_STORED
 import bundle
 
 
@@ -102,14 +103,15 @@ class SkillTests(unittest.TestCase):
                 self.assertEqual(len(facts['e2eSuites']),1)
                 self.assertEqual(facts['e2eSuites'][0]['review'],[])
                 self.assertEqual(json.loads(before['.codex/basic-memory.json'])['basicMemory']['repository'],'local/'+layout)
-                self.assertNotIn('.agents/skills/bm-orient/LICENSE',before)
+                self.assertFalse(any(path.startswith('.agents/skills/bm-') for path in before))
                 self.assertIn('.agents/skills/project-knowledge/SKILL.md', before)
                 bundle.links(before)
                 self.assertEqual(before['LICENSE'], self.files['engineering-standards/LICENSE'])
-                self.assertIn(b'AGPL-3.0-or-later', before['THIRD_PARTY_NOTICES.md'])
+                self.assertEqual(before['THIRD_PARTY_NOTICES.md'],
+                                 self.files['engineering-standards/assets/NOTICE.md'])
+                self.assertIn(b'(THIRD_PARTY_NOTICES.md)', before['README.md'])
                 self.assertEqual(before['docs/knowledge/schemas/LICENSE'],
                                  self.files['basic-memory-setup/assets/vue-baseline/schemas/LICENSE'])
-                self.assertIn('docs/knowledge/schemas/LICENSE',before)
                 for schema in ('coding-session', 'decision', 'task'):
                     name = 'docs/knowledge/schemas/' + schema + '.md'
                     header = before[name].decode().splitlines()
@@ -118,22 +120,30 @@ class SkillTests(unittest.TestCase):
                                      [f'permalink: {layout}/schemas/{schema}'])
                     self.assertIn('SPDX-License-Identifier: AGPL-3.0-or-later', header)
                     self.assertRegex(before[name].decode(), r'\d{4}-\d{2}-\d{2}: Plumbline set the project permalink')
+                    self.assertEqual(self.without_generation_date(before[name]),
+                                     self.schema_for(layout, schema))
                 self.assertEqual(before,bundle.tree(root))
                 self.node('scaffold',root,ok=False)
                 self.assertEqual(before,bundle.tree(root))
 
+    def without_generation_date(self, raw):
+        body, count = re.subn(rb'^\d{4}-\d{2}-\d{2}: Plumbline set the project permalink\.\n',
+                              b'', raw, flags=re.M)
+        self.assertEqual(count, 1)
+        return body
+
+    def schema_for(self, project, schema):
+        raw = self.files[f'basic-memory-setup/assets/vue-baseline/schemas/{schema}.md']
+        return raw.replace(b'permalink: vue-baseline/schemas/',
+                           f'permalink: {project}/schemas/'.encode(), 1)
+
     def test_schema_uses_project_not_directory_or_remote(self):
         root = self.base / 'folder'
         self.node('scaffold', root, '--name', 'trial-web', '--repository', 'org/other')
-        source = self.dest / 'basic-memory-setup/assets/vue-baseline/schemas'
-        for template in source.iterdir():
-            raw = template.read_bytes()
-            generated = (root / 'docs/knowledge/schemas' / template.name).read_bytes()
-            import re
-            generated = re.sub(rb'^\d{4}-\d{2}-\d{2}: Plumbline set the project permalink\.\n',
-                               b'', generated, flags=re.M)
-            self.assertEqual(generated, raw.replace(b'permalink: vue-baseline/schemas/',
-                                                    b'permalink: trial-web/schemas/', 1))
+        for schema in ('coding-session', 'decision', 'task'):
+            generated = (root / f'docs/knowledge/schemas/{schema}.md').read_bytes()
+            self.assertEqual(self.without_generation_date(generated),
+                             self.schema_for('trial-web', schema))
 
     def test_multiple_playwright_suites(self):
         root = self.base/'multi'
@@ -395,11 +405,40 @@ class SkillTests(unittest.TestCase):
         with redirect_stdout(StringIO()):
             bundle.build(second)
         self.assertEqual(self.archive.read_bytes(), second.read_bytes())
+        for suffix in ('.md', '.zh-CN.md'):
+            page = bundle.ROOT / 'docs' / ('release-candidate' + suffix)
+            self.assertIn(bundle.digest(self.payload), page.read_text(encoding='utf-8'))
         with ZipFile(second) as z:
+            self.assertTrue(all(entry.compress_type == ZIP_STORED for entry in z.infolist()))
             self.assertEqual({k.split('/')[0] for k in z.namelist()},
                              {*bundle.NAMES, 'manifest.json'})
             self.assertFalse(any('/official/' in k for k in z.namelist()))
             self.assertEqual(json.loads(z.read('manifest.json'))['sources'], bundle.sources())
+
+    def test_source_archive_and_installed_notices(self):
+        self.assertEqual(bundle.collect(), self.files)
+        self.assertEqual(bundle.tree(self.dest), self.files)
+        mit = (bundle.ROOT / 'LICENSE').read_bytes()
+        self.assertTrue(mit.startswith(b'MIT License\n\nCopyright (c) 2026 Liranius'))
+        for sample in ('dual-suite', 'existing-single', 'existing-nx'):
+            self.assertEqual((bundle.ROOT / 'examples' / sample / 'LICENSE').read_bytes(), mit)
+        self.assertIn(b'SPDX-License-Identifier: CC-BY-4.0',
+                      (bundle.ROOT / 'standards/LICENSE').read_bytes())
+        self.assertIn(b'(../standards/LICENSE)', (bundle.ROOT / bundle.MAPPING).read_bytes())
+        memory = 'basic-memory-setup/assets/vue-baseline'
+        upstream = b'1d0e09b6f4876c3f339c30e8dbfcf66e59e2c356/plugins/codex'
+        for notice in ((bundle.ROOT / 'THIRD_PARTY_NOTICES.md').read_bytes(),
+                       self.files['engineering-standards/assets/NOTICE.md'],
+                       self.files[f'{memory}/NOTICE.md']):
+            for term in (b'MIT', b'AGPL-3.0-or-later', upstream):
+                self.assertIn(term, notice)
+        for name in ('coding-session', 'decision', 'task'):
+            body = self.files[f'{memory}/schemas/{name}.md']
+            self.assertIn(upstream + f'/schemas/{name}.md'.encode(), body)
+            self.assertIn(b'2026-10-29', body)
+            self.assertIn(b'2026-10-30', body)
+            self.assertIn(b'../../../THIRD_PARTY_NOTICES.md', body)
+        self.assertFalse(any('/bm-' in name for name in self.files))
 
     def test_forged_manifest_or_modified_payload_rejected_before_install(self):
         entry = 'engineering-standards/SKILL.md'

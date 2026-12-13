@@ -1,13 +1,13 @@
 # Material sources
 
-The Plumbline scripts, original example code, Skills, templates and guides are supplied under the [MIT license](LICENSE). Copies of the notice travel with the [example](examples/dual-suite/LICENSE) and [inspection scripts](skills/engineering-standards/LICENSE).
+The Plumbline scripts, original example code, Skills, templates and guides are supplied under the [MIT license](LICENSE). Copies travel with the [counter](examples/dual-suite/LICENSE), [single package](examples/existing-single/LICENSE), [Nx workspace](examples/existing-nx/LICENSE) and both Skills. The standards, clause map and third-party schemas have separate terms below.
 
 | Path | Origin and changes |
 | --- | --- |
 | `skills/engineering-standards/scripts/` | Liranius, MIT. Static inspection for the v1.18 engineering baseline. On 2026-12-13 the entry point gained an explicit directory boundary and English and Chinese suite summaries. |
 | `examples/dual-suite/` | Liranius, MIT. Adapted from the [Vue reference baseline](https://github.com/Liranius/vue-baseline/tree/b8564ebb949a4412e67cba5e643eb52c16c452e8) and the author's workspace templates. On 2026-12-13 the sample was reduced to a counter, two browser suites and a documentation example with separate check scopes. |
 | `examples/existing-single/`, `examples/existing-nx/` | Liranius, MIT. Synthetic reading list samples built on 2026-12-13 using the counter setup and the boundaries of the [single package](https://github.com/Liranius/vue-baseline/tree/b8564ebb949a4412e67cba5e643eb52c16c452e8) and [Nx workspace](https://github.com/Liranius/vue-nest-baseline/tree/e5d536e914efb2abe10fd72bb307f8bae3060eaf). Each includes the MIT license and its own dependency lockfile. |
-| `verification/` | Liranius, MIT. Local reproduction, repair, repeat adoption and recovery checks for the bundled examples. |
+| `verification/` | Liranius, MIT. Local reproduction, repair, repeat adoption, project generation, Git history and optional live knowledge checks for synthetic examples. |
 
 The [lockfile](examples/dual-suite/pnpm-lock.yaml) identifies packages installed separately by pnpm. Playwright obtains Chromium separately. These dependencies and the actions referenced by the sample workflow retain their upstream terms. No dependency installations, browser binaries or official Basic Memory Skills are bundled.
 
@@ -17,6 +17,16 @@ The [lockfile](examples/dual-suite/pnpm-lock.yaml) identifies packages installed
 - The original [engineering Skill](skills/engineering-standards/LICENSE), [knowledge setup Skill](skills/basic-memory-setup/LICENSE), scripts/bundle and templates use MIT. On 2026-12-13 the author adapted the guidance, checks, knowledge bindings, optional imports and installer. Keep the applicable notices in copies. Plumbline does not assign a license to separately written business code.
 - [Engineering templates](skills/engineering-standards/assets/NOTICE.md) derive from [Vue](https://github.com/Liranius/vue-baseline/tree/b8564ebb949a4412e67cba5e643eb52c16c452e8) and reference [Nx](https://github.com/Liranius/vue-nest-baseline/tree/e5d536e914efb2abe10fd72bb307f8bae3060eaf). On 2026-12-07 the dependencies, layout, checks, CI and example app changed. The generator carries the [original MIT license](skills/engineering-standards/assets/common/LICENSE.tpl) and notices into each layout.
 - [Knowledge assets](skills/basic-memory-setup/assets/vue-baseline/NOTICE.md) derive from [the Vue knowledge sample](https://github.com/Liranius/vue-baseline/tree/2f7f126fff06416afec23e4d064a3d6269055ffd) with provenance from [the October notice](https://github.com/Liranius/vue-baseline/tree/f4b66f2675a5863bdc0e7c39a44fc1cb648188f1). Changes on 2026-12-07 and 09 added review, status and ancestry checks. The 2026-12-13 generator sets the project identity, cache conventions and optional Skill guidance.
+
+## What travels with a copy
+
+| Copy | Where to find the notices |
+| --- | --- |
+| Source | Keep this inventory, the root MIT file, [standards attribution](standards/LICENSE), individual example and Skill licenses and the upstream schema notices |
+| Skills ZIP and installation | Each Skill has its own MIT file. Preserve both asset notices and the full schema license with the three source files. The ZIP manifest describes the reviewed payload. Installation copies the two Skill trees. The independent standards and clause map stay in the source checkout |
+| Generated single package, pnpm workspace or Nx workspace | Keep `LICENSE` and `THIRD_PARTY_NOTICES.md` at the root, plus `docs/knowledge/schemas/LICENSE` and the notices in all three Markdown sources. The generated README links to the inventory |
+
+The [candidate checks](docs/release-candidate.md) cover the default payload. Review any extra imports, dependency distributions and local changes separately.
 
 ## Basic Machines / Basic Memory
 
