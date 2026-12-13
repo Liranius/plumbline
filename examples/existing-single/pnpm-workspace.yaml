@@ -1,0 +1,4 @@
+engineStrict: true
+strictPeerDependencies: true
+allowBuilds:
+  esbuild: false

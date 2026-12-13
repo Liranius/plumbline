@@ -5,6 +5,8 @@ import { parseArgs } from 'node:util';
 
 import { playwright } from './e2e.mjs';
 import { governance, installEvidence, knowledgeBinding } from './governance.mjs';
+import { applicationDependencies } from './runtime.mjs';
+
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: { summary: { type: 'string' } },
@@ -34,6 +36,8 @@ const problems = [],
   markdown = [],
   sources = [],
   projects = [],
+  manifests = new Map(),
+  definitions = [],
   vueFiles = [],
   styles = [],
   tests = [],
@@ -156,6 +160,14 @@ function walk(dir = '') {
       const m = dir ? object(p) : manifest;
       const deps = { ...m.dependencies, ...m.devDependencies, ...m.peerDependencies };
       const kind = !dir ? 'root' : matches(dir) ? 'member' : 'other';
+      manifests.set(dir || '.', { kind, data: m });
+      if (m.nx?.targets)
+        definitions.push({
+          name: m.nx.name ?? m.name,
+          dir: dir || '.',
+          targets: m.nx.targets,
+          source: p,
+        });
       if (kind !== 'other')
         packages.push({ dir: dir || '.', name: m.name, scripts: m.scripts || {} });
       members.push({
@@ -169,6 +181,12 @@ function walk(dir = '') {
     }
     if (e.name === 'project.json') {
       const j = object(p);
+      definitions.push({
+        name: j.name ?? manifests.get(dir || '.')?.data.name ?? posix.basename(dir),
+        dir: dir || '.',
+        targets: j.targets ?? {},
+        source: p,
+      });
       projects.push({ path: p, name: j.name, targets: Object.keys(j.targets || {}) });
     }
     if (
@@ -196,7 +214,8 @@ function walk(dir = '') {
   }
 }
 walk();
-const apps = members.filter(m => m.kind !== 'other' && m.tools.vue).map(m => m.path);
+const runtimeDependencies = applicationDependencies(manifests, [...sources, ...vueFiles], read);
+const apps = runtimeDependencies.map((app) => app.path);
 const status = gitRoot
   ? git(root, 'status', '--porcelain', '-uno', '--ignore-submodules=all')
   : null;
@@ -222,11 +241,18 @@ const evidence = {
   hasLock: existsSync(file('pnpm-lock.yaml')),
   hooksPath: gitRoot ? git(root, 'config', '--get', 'core.hooksPath') : null,
 };
+for (const { path, missing } of runtimeDependencies) {
+  if (missing.length)
+    hints.push(
+      '核对应用自身的运行依赖 ' + posix.join(path, 'package.json') + '：' + missing.join('、'),
+    );
+}
 if (['review', 'conflict'].includes(evidence.knowledge.status))
   hints.push('核对已有项目知识标识，保留原配置，勿根据目录名或远端重置');
 if (evidence.engineStrict === false) hints.push('pnpm-workspace.yaml 显式关闭 engineStrict');
 for (const item of evidence.installs)
   if (item.frozen === false) hints.push(item.path + ':' + item.line + ' 显式关闭冻结安装');
+const nx = configs.includes('nx.json') ? object('nx.json') : {};
 const e2e = playwright({
   configs,
   packages,
@@ -236,6 +262,8 @@ const e2e = playwright({
   platform,
   read,
   hints,
+  definitions,
+  plugins: Array.isArray(nx.plugins) ? nx.plugins : [],
 });
 const tools = members.filter((m) => m.kind !== 'other').flatMap((m) => Object.keys(m.tools));
 if (apps.length || (configs.some((p) => /vite\.config/.test(p)) && !tools.includes('react'))) {
@@ -280,7 +308,7 @@ const report = {
         .slice(0, 30)
     : null,
   layout:
-    configs.includes('nx.json') || (tools.includes('nx') && projects.length)
+    configs.includes('nx.json') || (tools.includes('nx') && definitions.length)
       ? 'nx'
       : members.some((m) => m.kind === 'member')
         ? 'workspace'
@@ -291,6 +319,7 @@ const report = {
   members,
   projects,
   apps,
+  runtimeDependencies,
   otherVuePackages: members.filter((m) => m.kind === 'other' && m.tools.vue).map((m) => m.path),
   configs,
   directives,
@@ -320,6 +349,12 @@ function printSuites(data, zh) {
         ')'
       : '');
   console.log(zh ? '静态诊断 · 未执行项目命令' : 'Static inspection · no project commands run');
+  for (const app of data.runtimeDependencies)
+    console.log(
+      posix.join(app.path, 'package.json'),
+      zh ? '待核对的运行依赖' : 'Missing runtime declarations',
+      list(app.missing),
+    );
   const knowledge = data.evidence.knowledge;
   if (knowledge.status !== 'absent')
     console.log(
@@ -333,6 +368,8 @@ function printSuites(data, zh) {
       zh ? '规范版本冲突' : 'Conflicting standards records',
       list(data.evidence.records.map((r) => r.path + '@' + r.version)),
     );
+  for (const item of data.nxReview)
+    console.log(zh ? 'Nx 待核对' : 'Review Nx', item.project ?? '', item.target ?? '', item.reason);
   for (const suite of data.e2eSuites) {
     const label = zh
       ? { project: '正式', auxiliary: '辅助', unresolved: '待核对' }[suite.scope]
@@ -347,6 +384,13 @@ function printSuites(data, zh) {
     console.log('  TypeScript  ' + coverage(suite.typescript));
     console.log('  ESLint  ' + coverage(suite.eslint));
     console.log('  forbidOnly  ' + suite.forbidOnly);
+    for (const target of suite.nxTargets)
+      console.log(
+        '  Nx  ' + target.project + ':' + target.target,
+        target.source,
+        'cwd=' + target.cwd,
+        target.ci ?? '',
+      );
     console.log('  ' + (zh ? '待核对' : 'Review') + '  ' + list(suite.review));
   }
   console.log(

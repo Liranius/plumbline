@@ -1,0 +1,16 @@
+{
+  "name": "@reader/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "types": "vue-tsc --noEmit -p tsconfig.json",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.0.9",
+    "typescript": "6.0.3",
+    "vite": "8.3.0",
+    "vue-tsc": "3.3.11"
+  }
+}

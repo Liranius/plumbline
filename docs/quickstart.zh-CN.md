@@ -63,3 +63,40 @@ node --test verification/dual-suite.test.mjs
 ```
 
 诊断其他项目时，只把项目根目录传给 `inspect.mjs`。动态配置、工作区过滤和 Nx 推断目标仍需人工复核。复验脚本不接受外部目标目录。
+
+<a id="existing-projects"></a>
+
+## 5. 复验存量工程的接入边界
+
+先在仓库根目录运行两条只读命令。
+
+```sh
+node skills/engineering-standards/scripts/inspect.mjs examples/existing-single --summary zh
+node skills/engineering-standards/scripts/inspect.mjs examples/existing-nx --summary zh
+```
+
+| 样例 | 应当发现什么 | 接入时保留什么 |
+| --- | --- | --- |
+| [Vue 单包](../examples/existing-single/) | 应用直接导入 Vue，但只在开发依赖中声明。包管理器配置没有定义工作区成员 | `daybook` 和 `sample-org/notes`，历史规范记录 |
+| [pnpm 工作区](../examples/dual-suite/) | 键盘套件漏掉三项检查 | 已生效的鼠标套件和原来的应用边界 |
+| [Nx 混合仓](../examples/existing-nx/) | Web 应用直接导入 Pinia、Vue、Vue Router，三者只在根清单声明。独立浏览器项目由 CI 调用 | `reader-web` 和 `sample-org/reader`，后端任务，以及浏览器项目不属于 pnpm 成员的安排 |
+
+从[工作流](../examples/existing-nx/.github/workflows/ci.yml)追踪 `@reader/web-e2e:e2e` 到[目标定义](../examples/existing-nx/apps/web-e2e/project.json)，再按工作目录找到[配置](../examples/existing-nx/apps/web-e2e/playwright.config.mts)。省略摘要参数查看 `e2eSuites[].nxTargets` 和 `nxReview`。插件推断、目标冲突及动态命令需要复核。无调用的文档示例仍属辅助套件。
+
+`runtimeDependencies` 列出应用 `src/` 下常见字面量导入的来源文件和自身清单缺口，包含 Vue 脚本块。类型导入和测试文件不计入运行依赖。自定义别名、非标准目录及计算所得包名需另查。`evidence.knowledge` 只读取已有绑定。在 Git 根目录还会与 HEAD 比较。没有远端时保留既有身份。标识不完整、与 HEAD 冲突或现行规范记录互相冲突时，样例接入停止并保留原件。
+
+使用上文的 Node、pnpm、Git 和 Chromium 环境，运行以下命令。首次需要下载浏览器时添加 `--install-browser`。已缓存依赖及元数据时可以添加 `--offline`。
+
+```sh
+node verification/existing.mjs
+```
+
+[复验脚本](../verification/existing.mjs)只操作无远端的临时仓库，在副本里创建基线提交、部分暂存文件和未跟踪草稿。可用 `--layout single`、`--layout workspace` 或 `--layout nx` 单独运行，也可用 `--keep` 保留副本。单包和 Nx 按已有版本补齐应用依赖、同步锁文件、开启 CI 独占限制并更新采用记录。普通工作区使用双套件补丁。
+
+每个样例第一遍应显示 `changed 4`，第二遍应显示 `changed 0`。每遍冻结安装并运行根检查及 Chromium。Nx 另查实际项目图、无缓存目标及后端测试。脚本在应用源码注入 `TS2322` 并核实根任务失败，恢复后复跑。最终 `PASS` 表示第二遍的源文件哈希、Git 索引、工作区状态和 HEAD 全部一致。该实验不启动 Basic Memory 服务。
+
+只运行无依赖的诊断及反例测试时执行
+
+```sh
+node --test verification/dual-suite.test.mjs verification/existing.test.mjs
+```

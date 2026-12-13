@@ -1,5 +1,6 @@
 import { matchesGlob, posix } from 'node:path';
 
+import { nxCommands } from './nx.mjs';
 
 // All paths are relative to the repository. Resolve against the inventory, never the filesystem.
 const at = (dir, path) => posix.join(dir, path);
@@ -198,6 +199,7 @@ const labels = {
   testMatch: '匹配与排除规则',
   tests: '实际用例',
   script: '执行入口',
+  nxTarget: 'Nx 推断工作目录',
   typescript: 'TypeScript 项目引用或检查范围',
   eslint: 'ESLint Playwright 规则范围',
   forbidOnly: 'CI 禁止独占用例 (forbidOnly)',
@@ -213,8 +215,17 @@ export function playwright({
   platform,
   read,
   hints,
+  definitions = [],
+  plugins = [],
 }) {
   const commands = entries(packages, platform, read);
+  const nx = nxCommands(
+    commands,
+    definitions,
+    plugins,
+    sources.filter((p) => configName.test(p)),
+  );
+  commands.push(...nx.resolved);
   const runners = commands.map((c) => ({ ...c, path: runner(c) })).filter((c) => c.path);
   const explicit = new Set(runners.map((c) => c.path));
   const paths = sources.filter((p) => configName.test(p) || explicit.has(p));
@@ -254,16 +265,32 @@ export function playwright({
       (c) => c.path === config || c.path === config.replace(/\.[cm]?[jt]s$/, ''),
     );
     const detached = members.some((m) => m.kind === 'other' && config.startsWith(m.path + '/'));
+    const pendingNx = nx.review.some((item) => item.source && posix.dirname(item.source) === dir);
     const scope =
-      !runs.length && (detached || /^(?:docs|examples|samples)\//.test(config))
+      !runs.length && pendingNx
+        ? 'unresolved'
+        : !runs.length && (detached || /^(?:docs|examples|samples)\//.test(config))
           ? 'auxiliary'
           : 'project';
     const scripts = [...new Set(runs.map((c) => c.script).filter(Boolean))];
     const ci = [...new Set(runs.map((c) => c.ci).filter(Boolean))];
+    const nxTargets = runs
+      .flatMap((c) => (c.nx ? [c.nx] : []))
+      .filter(
+        (t, i, all) =>
+          !all.some(
+            (other, j) =>
+              other.project === t.project &&
+              other.target === t.target &&
+              other.cwd === t.cwd &&
+              ((other.ci && !t.ci) || (other.ci === t.ci && j < i)),
+          ),
+      );
     const forbidOnly = onlyMode(text);
     const typescript = coverage(files.filter(tsFile), types);
     const eslint = coverage(files, lint);
     if (!runs.length) review.push('script');
+    if (pendingNx || nxTargets.some((t) => t.inferred)) review.push('nxTarget');
     if (typescript.unmatchedCount) review.push('typescript');
     if (eslint.unmatchedCount) review.push('eslint');
     if (
@@ -281,6 +308,7 @@ export function playwright({
       testFileCount: files.length,
       examples: files.slice(0, 3),
       scripts,
+      nxTargets,
       ci,
       forbidOnly,
       typescript,
@@ -295,8 +323,16 @@ export function playwright({
   );
   if (rest.length)
     hints.push('核对未匹配到静态 Playwright 配置的 E2E 用例：' + rest.slice(0, 3).join('、'));
+  for (const runner of runners) {
+    if (
+      runner.nx &&
+      !paths.some((p) => p === runner.path || p.replace(/\.[cm]?[jt]s$/, '') === runner.path)
+    )
+      nx.review.push({ ...runner.nx, reason: 'unresolved-config' });
+  }
   return {
     e2eSuites: suites,
     unmatchedE2E: { count: rest.length, examples: rest.slice(0, 3) },
+    nxReview: nx.review,
   };
 }

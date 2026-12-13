@@ -63,3 +63,40 @@ node --test verification/dual-suite.test.mjs
 ```
 
 For another project, pass its root only to `inspect.mjs`. Review dynamic configuration, workspace filters and Nx targets manually. The verifier accepts no target directory.
+
+<a id="existing-projects"></a>
+
+## 5. Verify adoption in existing projects
+
+Run the two read-only checks from the checkout root.
+
+```sh
+node skills/engineering-standards/scripts/inspect.mjs examples/existing-single --summary en
+node skills/engineering-standards/scripts/inspect.mjs examples/existing-nx --summary en
+```
+
+| Example | Expected finding | Preserve |
+| --- | --- | --- |
+| [Vue single package](../examples/existing-single/) | The app imports Vue but declares it only as a development dependency. The pnpm settings define no workspace members | `daybook`, `sample-org/notes` and the historical standards record |
+| [pnpm workspace](../examples/dual-suite/) | The keyboard suite misses three checks | The working click suite and original application boundaries |
+| [Mixed Nx workspace](../examples/existing-nx/) | The app imports Pinia, Vue and Vue Router, all declared only at the root. CI runs a separate browser project | `reader-web`, `sample-org/reader`, the backend task and the browser project's exclusion from pnpm membership |
+
+Follow `@reader/web-e2e:e2e` from the [workflow](../examples/existing-nx/.github/workflows/ci.yml) to the [target](../examples/existing-nx/apps/web-e2e/project.json) and its [configuration](../examples/existing-nx/apps/web-e2e/playwright.config.mts) relative to the working directory. Omit the summary option to inspect `e2eSuites[].nxTargets` and `nxReview`. Review plugin inference, conflicting definitions and dynamic calls separately. The unreferenced documentation example remains auxiliary.
+
+`runtimeDependencies` compares common literal imports under the app's `src/`, including Vue script blocks, with its own manifest. It skips type-only imports and tests. Check custom aliases, other source layouts and computed names separately. `evidence.knowledge` reports existing bindings and compares them with HEAD at a Git root. Removing a remote does not change an identity. Incomplete bindings, differences from HEAD or conflicting current governance records stop the example repair.
+
+Use the same Node, pnpm, Git and Chromium setup as above. Add `--install-browser` for a first browser install or `--offline` when packages and metadata are cached.
+
+```sh
+node verification/existing.mjs
+```
+
+The [verifier](../verification/existing.mjs) creates a baseline commit, a partially staged file and an untracked draft in each disposable repository without a remote. Select one layout with `--layout single`, `--layout workspace` or `--layout nx`. Add `--keep` to inspect the copies. Single and Nx repairs reuse existing versions, update the lockfile, enable the focused-test guard in CI and extend the decision record. The pnpm workspace uses the dual-suite patch.
+
+Expect `changed 4` on the first pass and `changed 0` on the second for each example. Both passes run a frozen install, root checks and Chromium. Nx also checks the effective project graph, an uncached browser target and the backend test. A temporary `TS2322` in application code must fail the root task and recover after restoration. A final `PASS` means source hashes, Git index, working tree status and HEAD matched across passes. No Basic Memory service is started.
+
+For dependency-free inspection and failure tests only, run
+
+```sh
+node --test verification/dual-suite.test.mjs verification/existing.test.mjs
+```
