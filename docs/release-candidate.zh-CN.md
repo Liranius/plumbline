@@ -2,11 +2,11 @@
 
 [English](release-candidate.md) · [适用范围](scope.zh-CN.md) · [验收示例](acceptance.zh-CN.md) · [分发与恢复](distribution.zh-CN.md)
 
-2026-12-14 本地候选。产品版本和发布渠道尚未确定。源码应保留校验器、两份审定快照、样例、指南及[许可清单](../THIRD_PARTY_NOTICES.md)。单独的 Skill 安装包包含 69 个文件和一份清单。Skill 版本 1.1.1 与规范修订 v1.18 分别标识对应组件。
+2026-12-14 本地候选。产品版本和发布渠道尚未确定。源码应保留校验器、两份审定快照、样例、指南及[许可清单](../THIRD_PARTY_NOTICES.md)。单独的 Skill 安装包包含 69 个文件和一份清单。Skill 版本 1.1.2 与规范修订 v1.18 分别标识对应组件。
 
-**plumbline-skills-1.1.1.zip** · SHA-256 `ccdf3c973e52a5aa2aefc9469a20b808234b8afaf8eb977549c4733714873192`
+**plumbline-skills-1.1.2.zip** · SHA-256 `d2cf33db32c563835ae262ce96462bb7d27104636dd1f0ae9448a5056ad90fed`
 
-1.1.1 更新了工程 Skill、生成的 README 和诊断指导，七份规范与许可范围保持不变。ZIP 固定顺序和元数据，使用无压缩存储。请与可信来源的摘要比对，校验器还会检查清单与文件内容。
+1.1.2 修正了两套 Skill 及生成工程的[来源链接](../THIRD_PARTY_NOTICES.md)，保留原始提交记录。诊断与知识脚本统一解析 Windows 长短路径，使同一工作树共用知识绑定。知识命令也能通过符号链接启动。显式传入的子目录仍然限制诊断范围。七份规范和许可范围未变。ZIP 固定顺序和元数据，使用无压缩存储。请与可信来源的摘要比对，校验器还会检查清单与文件内容。
 
 ## 复跑验收
 
@@ -27,7 +27,15 @@ git status --porcelain
 
 已有 pnpm 元数据、依赖包和 Chromium 时，可按[验收示例](acceptance.zh-CN.md)切换为离线命令。[工作流](../.github/workflows/engineering-standards.yml)在两个平台上检查快照、打包并运行测试，手动触发时再跑三条浏览器复验命令。
 
-## 本地验收记录
+## 发布前复核
+
+2026-12-14 匿名核对了 18 个固定来源地址、4 个工作流 Action 版本及[规范署名地址](https://github.com/Liranius/plumbline/tree/main/standards)。两处 Vue 历史链接原来返回 404。替换后均可公开读取。知识示例的完整文件树相同，来源声明的措辞有变，三份 schema 和许可文件相同。
+
+`333f03d` 的[常规 CI](https://github.com/Liranius/plumbline/actions/runs/49249885516)和[手动验收](https://github.com/Liranius/plumbline/actions/runs/49249931168)在 Windows 上暴露了测试路径问题。安装器展开临时目录的短路径，测试仍按原路径匹配，导致三次故障注入都未触发。用 Windows 短路径复现后，已统一测试路径并确认中途替换失败和安装后校验失败都会还原原件。验收当前提交时，应在[工作流记录](https://github.com/Liranius/plumbline/actions/workflows/engineering-standards.yml)中核对提交号、触发方式和两个平台的实际步骤。
+
+同一提交的 Ubuntu 24.04 作业通过常规检查及三项浏览器验收。1.1.2 增加路径别名和来源声明回归。另从 1.1.1 升级两套带本地改动的 Skill，验证重装无改动、恢复后文件内容一致，并核对三种新工程的声明。
+
+## 1.1.1 本地验收记录
 
 取相同源码树，分别建立无远端的 Git 克隆，无需个人 Skill 目录或研究仓库。两端都用 Node.js 24.21.0 和 pnpm 12.4.2。干净检出允许复用依赖缓存。
 
@@ -36,7 +44,7 @@ git status --porcelain
 | Windows 11、Git 2.51.0、Python 3.14.5 | 通过。使用 pnpm 缓存和已有 Chromium |
 | WSL2 Ubuntu 22.04、Git 2.34.1、Python 3.10.12 | 通过。使用 Linux 文件系统、原生工具和 Chromium，允许访问包源并复用缓存 |
 
-两端均先核对七份规范和 69 个 Skill 文件，整包摘要一致，**各通过 28 项 Python 测试和 28 项 Node 测试**。两份检出最终均干净，源文件哈希不变。本地克隆使用基于 `4ad967c` 的修复快照。[四项新增对照](acceptance.zh-CN.md)分别验证类型任务调用关系、规则降级为警告、后续关闭规则，以及逐条 CI 调用的独占限制。
+两端均先核对七份规范和 69 个 Skill 文件，整包摘要一致，**各通过 28 项 Python 测试和 28 项 Node 测试**。两份检出最终均干净，源文件哈希不变。本地克隆的文件树与 `333f03d` 一致。[四项新增对照](acceptance.zh-CN.md)分别验证类型任务调用关系、规则降级为警告、后续关闭规则，以及逐条 CI 调用的独占限制。
 
 | 场景 | 两端实测结果 |
 | --- | --- |

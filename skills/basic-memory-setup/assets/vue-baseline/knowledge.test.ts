@@ -36,7 +36,7 @@ function git(cwd: string, args: string[]) {
 }
 
 function fixture() {
-  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'vue-memory-')));
+  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'vue-memory-')));
   owned.push(directory);
   const root = join(directory, 'project with spaces');
   mkdirSync(join(root, 'scripts'), { recursive: true });
@@ -77,10 +77,10 @@ function binding(
 afterEach(() => {
   for (const directory of owned.splice(0)) {
     const absolute = resolve(directory);
-    const temporaryRoot = realpathSync(tmpdir());
+    const temporaryRoot = realpathSync.native(tmpdir());
     if (
       !absolute.startsWith(`${temporaryRoot}${sep}vue-memory-`) ||
-      realpathSync(absolute) !== absolute
+      realpathSync.native(absolute) !== absolute
     ) {
       throw new Error('Refusing to remove a directory outside the owned test fixture.');
     }
@@ -94,7 +94,7 @@ describe('repo knowledge binding', () => {
     const first = binding(root, cache);
     const nested = binding(root, cache, join(root, 'src/nested'));
     expect(nested).toEqual(first);
-    expect(first.notes).toBe(join(realpathSync(root), 'docs/knowledge'));
+    expect(first.notes).toBe(join(realpathSync.native(root), 'docs/knowledge'));
     expect(first.settings.startsWith(cache + sep)).toBe(true);
   });
 
@@ -107,7 +107,7 @@ describe('repo knowledge binding', () => {
     const first = binding(root, cache);
     const second = binding(other, cache);
     expect(second.settings).not.toBe(first.settings);
-    expect(second.notes).toBe(join(realpathSync(other), 'docs/knowledge'));
+    expect(second.notes).toBe(join(realpathSync.native(other), 'docs/knowledge'));
     const config = JSON.parse(readFileSync(join(second.settings, 'config.json'), 'utf8')) as {
       projects: Record<string, { path: string }>;
     };

@@ -14,7 +14,8 @@ const { positionals, values } = parseArgs({
 if (positionals.length > 1 || ![undefined, 'en', 'zh'].includes(values.summary)) {
   throw Error('Usage: node inspect.mjs [directory] [--summary en|zh]');
 }
-const start = realpathSync(positionals[0] ?? '.');
+// Git expands Windows 8.3 names, so compare the same physical paths on both sides.
+const start = realpathSync.native(positionals[0] ?? '.');
 if (!lstatSync(start).isDirectory()) throw Error('Expected a directory');
 function git(cwd, ...args) {
   const p = spawnSync('git', ['--no-optional-locks', '-c', 'core.fsmonitor=false', ...args], {
@@ -27,8 +28,9 @@ function git(cwd, ...args) {
 }
 // An explicit directory is a hard boundary, even inside a larger checkout.
 const top = git(start, 'rev-parse', '--show-toplevel');
-const root = positionals.length || !top ? start : realpathSync(top);
-const gitRoot = top && !relative(root, realpathSync(top)) ? root : null;
+const checkout = top && realpathSync.native(top);
+const root = positionals.length || !checkout ? start : checkout;
+const gitRoot = checkout && !relative(root, checkout) ? root : null;
 const problems = [],
   configs = [],
   members = [],

@@ -104,7 +104,7 @@ function decision(root: string, name: string, status: string, body: string, id =
   );
 }
 function fixture() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'knowledge-review-')));
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'knowledge-review-')));
   owned.push(root);
   git(root, ['init', '--initial-branch=main']);
   mkdirSync(join(root, '.empty-hooks'));
@@ -118,8 +118,8 @@ afterEach(() => {
   for (const root of owned.splice(0)) {
     const path = resolve(root);
     if (
-      !path.startsWith(`${realpathSync(tmpdir())}${sep}knowledge-review-`) ||
-      realpathSync(path) !== path
+      !path.startsWith(`${realpathSync.native(tmpdir())}${sep}knowledge-review-`) ||
+      realpathSync.native(path) !== path
     )
       throw new Error('Not an owned fixture');
     rmSync(path, { recursive: true, force: true });

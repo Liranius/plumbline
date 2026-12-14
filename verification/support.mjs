@@ -112,7 +112,7 @@ export function inspectStable(root) {
   assert.deepEqual(snapshot(root), before);
   assert.equal(status(), initial);
   const data = JSON.parse(first);
-  assert.equal(data.root, realpathSync(root));
+  assert.equal(data.root, realpathSync.native(root));
   assert.equal(data.gitRoot, data.root);
   return data;
 }
@@ -182,7 +182,7 @@ export async function freePort() {
 
 export async function withFixture(example, keep, run) {
   const source = snapshot(example);
-  const parent = realpathSync(tmpdir());
+  const parent = realpathSync.native(tmpdir());
   const root = mkdtempSync(join(parent, 'plumbline-'));
   try {
     cpSync(example, root, { recursive: true, filter: (p) => !generated.has(basename(p)) });
@@ -194,7 +194,7 @@ export async function withFixture(example, keep, run) {
     if (keep) console.log('Retained copy: ' + root);
     else {
       assert.equal(dirname(root), parent);
-      assert(!lstatSync(root).isSymbolicLink() && realpathSync(root) === root);
+      assert(!lstatSync(root).isSymbolicLink() && realpathSync.native(root) === root);
       rmSync(root, { recursive: true, maxRetries: 4 });
     }
     assert.deepEqual(snapshot(example), source, 'Original example changed');

@@ -1,7 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isAbsolute, join, relative, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { JSON_SCHEMA, load } from 'js-yaml';
@@ -25,7 +24,7 @@ function git(root, args) {
 }
 
 function rootOf(cwd) {
-  return realpathSync(git(cwd, ['rev-parse', '--show-toplevel']).trim());
+  return realpathSync.native(git(cwd, ['rev-parse', '--show-toplevel']).trim());
 }
 
 function inside(root, path) {
@@ -69,7 +68,8 @@ function readNotes(root) {
     const full = join(root, path);
     if (!existsSync(full)) continue;
     try {
-      if (!inside(root, realpathSync(full))) throw new Error('note resolves outside this worktree');
+      if (!inside(root, realpathSync.native(full)))
+        throw new Error('note resolves outside this worktree');
       if (statSync(full).size > 256 * 1024) throw new Error('note exceeds the 256 KiB read limit');
       const text = readFileSync(full, 'utf8').replace(/^\uFEFF/, '');
       const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
@@ -408,7 +408,7 @@ export function main(args = process.argv.slice(2), cwd = process.cwd()) {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (import.meta.main) {
   try {
     console.log(JSON.stringify(main(), null, 2));
   } catch (error) {

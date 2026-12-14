@@ -2,6 +2,7 @@
 from contextlib import redirect_stdout
 from io import StringIO
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -69,7 +70,9 @@ class SkillTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.base = Path(tmp.name)
+        # The installer resolves its destination before renaming. Match that path
+        # even when Windows supplies an 8.3 alias such as RUNNER~1 for TEMP.
+        self.base = Path(tmp.name).resolve()
         self.dest = self.base/'personal skills'
         self.archive = self.base/'skills.zip'
         with redirect_stdout(StringIO()):
@@ -414,6 +417,51 @@ class SkillTests(unittest.TestCase):
                              {*bundle.NAMES, 'manifest.json'})
             self.assertFalse(any('/official/' in k for k in z.namelist()))
             self.assertEqual(json.loads(z.read('manifest.json'))['sources'], bundle.sources())
+
+    def test_alias_preserves_git_root_and_knowledge_binding(self):
+        root = self.base / 'project folder'
+        self.node('scaffold', root, '--layout', 'single', '--name', 'reader')
+        if os.name == 'nt':
+            import ctypes
+            path = ctypes.create_unicode_buffer(32768)
+            size = ctypes.windll.kernel32.GetShortPathNameW(str(root), path, len(path))
+            self.assertTrue(0 < size < len(path))
+            alias = Path(path.value)
+            if alias == root:
+                self.skipTest('This volume does not generate Windows short paths')
+        else:
+            alias = self.base / 'alias'
+            alias.symlink_to(root, target_is_directory=True)
+        self.assertTrue(alias.samefile(root))
+        self.assertEqual(json.loads(self.node('inspect', alias))['gitRoot'], str(root))
+        self.assertIsNone(json.loads(self.node('inspect', alias / 'src'))['gitRoot'])
+
+        def bind(project):
+            return json.loads(subprocess.check_output(
+                ['node', project / 'scripts/knowledge.mjs', 'bind'], cwd=project,
+                env={**os.environ, 'PROJECT_MEMORY_CACHE': str(self.base / 'cache')},
+                encoding='utf-8', timeout=30))
+
+        direct = bind(root)
+        self.assertEqual(direct['root'], str(root))
+        self.assertEqual(bind(alias), direct)
+
+    def test_knowledge_notices_link_to_reviewed_public_revisions(self):
+        # Keep the original acquisition IDs as provenance, not as GitHub links.
+        base = 'https://github.com/Liranius/vue-baseline/'
+        public = {
+            base + 'tree/e9cf42ee33fd77a6b4ba88274fab0f5cbfaed42f',
+            base + 'blob/3494a9d928bf3bd7128de6f424f605f9e916838f/THIRD_PARTY_NOTICES.md',
+        }
+        template = base + 'tree/b8564ebb949a4412e67cba5e643eb52c16c452e8'
+        for path, expected in (
+            (bundle.ROOT / 'THIRD_PARTY_NOTICES.md', public | {template}),
+            (self.dest / 'engineering-standards/assets/NOTICE.md', public | {template}),
+            (self.dest / 'basic-memory-setup/assets/vue-baseline/NOTICE.md', public),
+        ):
+            with self.subTest(notice=path):
+                links = bundle.LINK.findall(path.read_text(encoding='utf-8'))
+                self.assertEqual({url for url in links if url.startswith(base)}, expected)
 
     def test_source_archive_and_installed_notices(self):
         self.assertEqual(bundle.collect(), self.files)

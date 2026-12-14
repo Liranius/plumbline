@@ -410,7 +410,7 @@ async function main() {
     !(values.offline && values['install-browser']),
     'Choose either --offline or --install-browser',
   );
-  const parent = realpathSync(tmpdir());
+  const parent = realpathSync.native(tmpdir());
   const folder = mkdtempSync(join(parent, 'pl-new-'));
   try {
     const tools = unpack(folder);
@@ -423,7 +423,7 @@ async function main() {
       assert(
         basename(folder).startsWith('pl-new-') &&
           !lstatSync(folder).isSymbolicLink() &&
-          realpathSync(folder) === folder,
+          realpathSync.native(folder) === folder,
       );
       rmSync(folder, { recursive: true, maxRetries: 4 });
     }

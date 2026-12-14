@@ -2,11 +2,11 @@
 
 [简体中文](release-candidate.zh-CN.md) · [Scope](scope.md) · [Acceptance examples](acceptance.md) · [Distribution](distribution.md)
 
-Local candidate, 2026-12-14. No product version or publication channel has been assigned. Keep the source with its verifier, two reviewed JSON snapshots, examples, guides and [license inventory](../THIRD_PARTY_NOTICES.md). The separate Skills archive contains 69 files plus the manifest. Skill version 1.1.1 and standards revision v1.18 identify different components.
+Local candidate, 2026-12-14. No product version or publication channel has been assigned. Keep the source with its verifier, two reviewed JSON snapshots, examples, guides and [license inventory](../THIRD_PARTY_NOTICES.md). The separate Skills archive contains 69 files plus the manifest. Skill version 1.1.2 and standards revision v1.18 identify different components.
 
-**plumbline-skills-1.1.1.zip** · SHA-256 `ccdf3c973e52a5aa2aefc9469a20b808234b8afaf8eb977549c4733714873192`
+**plumbline-skills-1.1.2.zip** · SHA-256 `d2cf33db32c563835ae262ce96462bb7d27104636dd1f0ae9448a5056ad90fed`
 
-Version 1.1.1 updates the engineering Skill, its generated README and inspection guidance. It keeps the same seven standards and licenses. The ZIP stores entries uncompressed with fixed order and metadata. Compare the checksum against a trusted copy. The verifier separately checks the manifest and file contents.
+Version 1.1.2 corrects the [source links](../THIRD_PARTY_NOTICES.md) in both Skills and generated projects, keeping the original revision IDs. The inspector and knowledge scripts now resolve Windows short and long paths to the same worktree. Knowledge commands also run through symbolic links. Explicit subdirectories still limit the scan. The seven standards and licenses are unchanged. The ZIP stores entries uncompressed in a fixed order with fixed metadata. Compare the checksum against a trusted copy. The verifier separately checks the manifest and file contents.
 
 ## Repeat the checks
 
@@ -27,7 +27,15 @@ git status --porcelain
 
 With populated pnpm metadata, packages and Chromium, use the [offline variants](acceptance.md). The [workflow](../.github/workflows/engineering-standards.yml) checks snapshots, packaging and tests on both runners. Manual dispatch adds all three browser commands.
 
-## Local acceptance record
+## Pre-release checks
+
+On 2026-12-14 we checked 18 pinned source URLs, four pinned GitHub Actions and the [standards attribution URL](https://github.com/Liranius/plumbline/tree/main/standards) without signing in. Two historical Vue links returned 404. Their replacements are publicly readable. The knowledge example has the same Git tree. The notice wording differs, with identical schema files and license text.
+
+At `333f03d` the Windows jobs in the [push run](https://github.com/Liranius/plumbline/actions/runs/49249885516) and [manual run](https://github.com/Liranius/plumbline/actions/runs/49249931168) exposed a test path mismatch. The installer expanded the short temporary path while the tests matched the original spelling. All three fault injections missed their targets. We reproduced this with Windows short paths, resolved the test path and verified rollback after an interrupted replacement and a failed post-install check. For the current commit, check the SHA, event and steps on both platforms in the [workflow history](https://github.com/Liranius/plumbline/actions/workflows/engineering-standards.yml).
+
+The Ubuntu 24.04 jobs for that commit passed the regular checks and all three browser steps. Version 1.1.2 adds regression tests for path aliases and source links. We also upgraded both locally edited Skills from 1.1.1, confirmed a second install made no changes, restored the original bytes and checked the notices in all three generated layouts.
+
+## Local acceptance record for 1.1.1
 
 The same source tree goes into two independent Git clones with no remote, personal Skill directory or research checkout required. Both use Node.js 24.21.0 and pnpm 12.4.2. A clean checkout can reuse dependency caches.
 
@@ -36,7 +44,7 @@ The same source tree goes into two independent Git clones with no remote, person
 | Windows 11, Git 2.51.0, Python 3.14.5 | Passed with cached pnpm dependencies and Chromium |
 | Ubuntu 22.04 on WSL2, Git 2.34.1, Python 3.10.12 | Passed on the Linux filesystem with native Linux tools and Chromium, registry access and cached packages |
 
-Each platform matched the seven-source snapshot and 69-file payload, produced the same ZIP checksum and passed **28 Python tests and 28 Node tests**. Each checkout finished clean with all source hashes unchanged. Local clones used a snapshot of the fixes on top of `4ad967c`. The [four additional probes](acceptance.md) check type command reachability, warning and disabled rules, and per-call focus guards.
+Each platform matched the seven-source snapshot and 69-file payload, produced the same ZIP checksum and passed **28 Python tests and 28 Node tests**. Each checkout finished clean with all source hashes unchanged. The local clones matched the tree of `333f03d`. The [four additional probes](acceptance.md) check type command reachability, warning and disabled rules, and per-call focus guards.
 
 | Scenario | Observed on each system |
 | --- | --- |

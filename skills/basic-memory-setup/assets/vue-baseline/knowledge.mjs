@@ -10,11 +10,11 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const version = '0.24.1';
 const windows = process.platform === 'win32';
-const sourceRoot = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
+const sourceRoot = realpathSync.native(fileURLToPath(new URL('..', import.meta.url)));
 const canonical = (path) => (windows ? path.toLowerCase() : path);
 
 function inside(root, path) {
@@ -29,13 +29,13 @@ function inside(root, path) {
 function checkKnowledgePath(root, notes) {
   let ancestor = notes;
   while (!existsSync(ancestor)) ancestor = dirname(ancestor);
-  if (!inside(root, realpathSync(ancestor))) {
+  if (!inside(root, realpathSync.native(ancestor))) {
     throw new Error('Knowledge directory escapes this worktree (possibly through a symlink).');
   }
 }
 
 function context(cwd) {
-  const root = realpathSync(
+  const root = realpathSync.native(
     execFileSync('git', ['rev-parse', '--show-toplevel'], {
       cwd,
       encoding: 'utf8',
@@ -98,7 +98,7 @@ function bind(cwd) {
     configured?.mode !== 'local' ||
     typeof configured.path !== 'string' ||
     !isAbsolute(configured.path) ||
-    canonical(realpathSync(configured.path)) !== canonical(realpathSync(ctx.notes)) ||
+    canonical(realpathSync.native(configured.path)) !== canonical(realpathSync.native(ctx.notes)) ||
     config.default_project !== ctx.project
   ) {
     throw new Error(`Knowledge project points outside its assigned worktree: ${configPath}`);
@@ -324,7 +324,7 @@ export async function main(args = process.argv.slice(2)) {
   } else throw new Error('Usage: knowledge.mjs setup | doctor | mcp | cli <args>');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (import.meta.main) {
   main().catch((error) => {
     console.error(error.message);
     process.exitCode = 1;

@@ -2,7 +2,7 @@
 
 [English](distribution.md) · [条款映射](standards-map.md) · [材料来源](../THIRD_PARTY_NOTICES.md)
 
-在可信的 Plumbline 检出根目录使用 Python 3.10+。Ubuntu 上将命令开头的 `python` 换成 `python3`。打包只需标准库。脚本和测试使用 Git、Node.js 24.21.0，任务执行测试还需要 pnpm 12.4.2。下文使用的 1.1.1 是这批 Skill 的版本。规范总览为 v1.18，Plumbline 产品发行版另定。
+在可信的 Plumbline 检出根目录使用 Python 3.10+。Ubuntu 上将命令开头的 `python` 换成 `python3`。打包只需标准库。脚本和测试使用 Git、Node.js 24.21.0，任务执行测试还需要 pnpm 12.4.2。下文使用的 1.1.2 是这批 Skill 的版本。规范总览为 v1.18，Plumbline 产品发行版另定。
 
 ## 校验并生成 ZIP
 
@@ -14,11 +14,11 @@ python -B -X utf8 scripts/bundle/bundle.py verify
 
 `check` 只读。它核对七份来源、对应章节、指导及模板路径、许可和两套 Skill 的文件摘要。规范内容按 LF 计算 SHA-256，包内文件逐字节校验。维护者审阅条款、实现、许可与反例后才能运行 `python -B -X utf8 scripts/bundle/bundle.py snapshot`，检查两份 JSON 的差异。CI 不刷新快照。
 
-默认输出 `scripts/bundle/.runtime/plumbline-skills-1.1.1.zip`，可以用 `--archive PATH` 改位置。压缩包顶层仅有 manifest.json、engineering-standards/、basic-memory-setup/。校验器对照本地可信的 [sources.json](../scripts/bundle/sources.json) 和 [skills.json](../scripts/bundle/skills.json) 核对清单和每个文件。安装时保留同版工具与快照。哈希只用于核对内容，发布者身份需要独立确认。[候选 ZIP](release-candidate.zh-CN.md) 固定条目顺序、采用无压缩存储，避免压缩库差异影响整包摘要。
+默认输出 `scripts/bundle/.runtime/plumbline-skills-1.1.2.zip`，可以用 `--archive PATH` 改位置。压缩包顶层仅有 manifest.json、engineering-standards/、basic-memory-setup/。校验器对照本地可信的 [sources.json](../scripts/bundle/sources.json) 和 [skills.json](../scripts/bundle/skills.json) 核对清单和每个文件。安装时保留同版工具与快照。哈希只用于核对内容，发布者身份需要独立确认。[候选 ZIP](release-candidate.zh-CN.md) 固定条目顺序、采用无压缩存储，避免压缩库差异影响整包摘要。
 
 ## 在独立目录试装
 
-使用新的试用目录。以下操作不需启动知识服务。
+使用新的试用目录。Windows 上建议选较短的实际安装路径。路径过长时，写入临时副本可能报找不到文件，缩短目标目录后再试。以下操作不需启动知识服务。
 
 ```sh
 python -B -X utf8 scripts/bundle/bundle.py install --dest .trial/skills
