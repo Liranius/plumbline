@@ -14,6 +14,7 @@ node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summ
 [正式] apps/web/e2e/playwright.config.ts
   文件 (1)  apps/web/e2e/keyboard.spec.ts
   forbidOnly  false
+  独占限制 .github/workflows/ci.yml:30 test:keyboard missing
   待核对  typescript, eslint, forbidOnly
 ```
 
@@ -30,6 +31,17 @@ node verification/dual-suite.mjs --install-browser
 | 在 CI 中列出独占用例 | 列出一个用例 | `forbidOnly` 拒绝该用例 | 列出一个普通用例 |
 
 鼠标套件从头到尾都要拦住全部故障。修复前后都要在生产构建上完成两项 Chromium 交互。工具启动失败、诊断指错文件、正常对照没选中用例或恢复后哈希不一致都会使验收失败。
+
+### 在修复后的副本上再做四次对照
+
+| 变体 | 静态证据 | 实际命令 |
+| --- | --- | --- |
+| 去掉根 tsconfig 的键盘路径，新增能独立工作的子包脚本但不调用 | `review` 保留 `typescript` | 注入类型错误后，根检查仍退出 0。直接运行子包脚本、将它接入根任务后再运行，均报 `TS2322` 并失败 |
+| 将 `playwright/no-focused-test` 降为 `warn` | `eslint.issues` 记录 `warn` | 两条 lint 命令均报警告，退出 0 |
+| 添加后续匹配块，将规则改为 `off` | `eslint.issues` 记录 `off` | 两条 lint 命令都退出 0，无该规则诊断 |
+| 关闭配置保护，两条 CI 调用中只有一条带 `--forbid-only` | `ciRuns` 分别显示 `missing` 和 `cli`，仍提示复核 `forbidOnly` | 原调用列出独占用例，带参数的调用拒绝该用例并指出名称 |
+
+请逐项核对 CI 文件和行号。来自配置的保护标记为 `config`。计算得出的独占保护或规则级别可能显示 `unknown`，需另行确认。每项对照结束后恢复源码原始字节。在自己的项目中还应核实 ESLint 最终配置和警告阈值。
 
 ## 2. 依赖能安装，应用仍漏声明
 

@@ -70,7 +70,13 @@ function typeProjects(configs, commands, read) {
   }
   for (const { dir, cmd } of commands) {
     const args = cmd.match(/^(?:(?:pnpm|npx|yarn)(?: exec)?\s+)?(?:vue-)?tsc\b(.*)/)?.[1];
-    if (args === undefined) continue;
+    if (
+      args === undefined ||
+      /(?:^|\s)(?:--(?:version|help|showConfig|listFilesOnly|noCheck|dry|clean)|-v|-h)(?=\s|$)/.test(
+        args,
+      )
+    )
+      continue;
     const build = /(?:^|\s)(?:--build|-b)(?=\s|$)/.test(args);
     const option = args.match(/(?:^|\s)(?:--project|-p|--build|-b)(?:=|\s+)(?!-)([^\s]+)/)?.[1];
     visit(at(dir, option?.replace(/^['"]|['"]$/g, '') || '.'), build);
@@ -78,7 +84,27 @@ function typeProjects(configs, commands, read) {
   return projects;
 }
 
-// Extract only the object owning a Playwright preset/rule, not adjacent generic TS blocks.
+function focusedSeverity(block) {
+  const rules = [...block.matchAll(/['"]playwright\/no-focused-test['"]\s*:\s*/g)];
+  if (!rules.length) {
+    if (
+      /playwright\w*\.configs(?:\.recommended|\[['"](?:flat\/)?recommended['"]\])|plugin:playwright\/recommended/i.test(
+        block,
+      )
+    )
+      return 'error';
+    return null;
+  }
+  if (rules.length > 1) return 'unknown';
+  const rule = rules[0];
+  const value = block.slice(rule.index + rule[0].length);
+  const match = value.match(/^(?:\[\s*)?(?:['"](off|warn|error)['"]|([012]))\s*(?=[,\]}])/);
+  if (!match) return 'unknown';
+  return match[1] ?? ['off', 'warn', 'error'][match[2]];
+}
+
+// Keep nested rules in their owning flat config. Later matching objects override
+// earlier ones. No project JS is evaluated, even for computed severities.
 function lintProjects(configs, read) {
   const projects = new Map();
   for (const path of configs.filter((p) => /(?:^|\/)eslint\.config\.[cm]?[jt]s$/.test(p))) {
@@ -88,39 +114,48 @@ function lintProjects(configs, read) {
       (m) => setting('{ignores:' + m[1] + '}', 'ignores') ?? [],
     );
     const stack = [];
-    for (const token of text.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[{}]/g)) {
+    for (const token of text.matchAll(
+      /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|[{}]/g,
+    )) {
       if (token[0] === '{') stack.push(token.index);
       if (token[0] !== '}' || !stack.length) continue;
-      const block = text.slice(stack.pop(), token.index + 1);
-      if (
-        !/playwright\w*\.configs|playwright\/(?:no-focused-test|recommended)|plugin:playwright/i.test(
-          block,
-        )
-      )
-        continue;
-      if (/['"]playwright\/no-focused-test['"]\s*:\s*(?:['"]off['"]|0)/.test(block)) continue;
+      const start = stack.pop();
+      if (stack.length) continue;
+      const block = text.slice(start, token.index + 1);
       const files = setting(block, 'files');
       const ignores = setting(block, 'ignores');
-      if (files && ignores !== null) blocks.push({ files, ignores: ignores ?? [] });
+      if (ignores && /^\{\s*['"]?ignores['"]?\s*:\s*\[[^\]]*\]\s*,?\s*\}$/.test(block))
+        excluded.push(...ignores);
+      const severity = focusedSeverity(block);
+      if (severity) blocks.push({ files, ignores, severity });
     }
     if (blocks.length)
       projects.set(path, (file) => {
         const p = from(posix.dirname(path), file);
-        if (excluded.some((g) => glob(p, g))) return false;
-        return blocks.some(
-          (b) => b.files.some((g) => glob(p, g)) && !b.ignores.some((g) => glob(p, g)),
-        );
+        if (!inside(p) || excluded.some((g) => glob(p, g))) return;
+        let effective;
+        for (const { files, ignores, severity } of blocks) {
+          if (files && !files.some((g) => glob(p, g))) continue;
+          if (ignores?.some((g) => glob(p, g))) continue;
+          effective = files === null || ignores === null ? 'unknown' : severity;
+        }
+        return effective;
       });
   }
   return projects;
 }
 
-function coverage(files, projects) {
+function coverage(files, projects, issues) {
   const configs = new Set();
   const missing = files.filter((file) => {
     let matched = false;
     for (const [path, covers] of projects) {
-      if (!covers(file)) continue;
+      const result = covers(file);
+      if (!result) continue;
+      if (issues && result !== 'error') {
+        if (issues.length < 3) issues.push({ file, config: path, severity: result });
+        continue;
+      }
       configs.add(path);
       matched = true;
     }
@@ -129,52 +164,74 @@ function coverage(files, projects) {
   return { configs: [...configs], unmatchedCount: missing.length, unmatched: missing.slice(0, 3) };
 }
 
+function cliGuard(cmd) {
+  return /(?:^|\s)--forbid-only(?:\s|$)/.test(cmd.split(/\s--\s/, 1)[0]);
+}
+
 function entries(packages, platform, read) {
   const commands = [];
   const filtered = (name) => packages.find((pkg) => pkg.name === name || './' + pkg.dir === name);
-  const add = (dir, body, script, ci) => {
+  const add = (dir, body, script, origin = {}) => {
     if (typeof body !== 'string') return;
     const id = script && dir !== '.' ? dir + ':' + script : script;
-    for (const piece of body.split(/&&|\|\||[;\n]/)) {
+    const pieces = body.split(/&&|\|\||[;\n]/);
+    for (const [i, piece] of pieces.entries()) {
       const cmd = piece.trim().replace(/^(\w+=\S+\s+)+/, '');
+      const call = {
+        ...origin,
+        script: id,
+        forwarded: origin.forwarded && i === pieces.length - 1,
+      };
       const exec = cmd.match(/^pnpm\s+--filter(?:=|\s+)(\S+)\s+exec\s+(.+)$/);
       if (exec) {
         const pkg = filtered(exec[1]);
-        if (pkg) commands.push({ dir: pkg.dir, cmd: exec[2], script: id, ci });
-      } else if (cmd) commands.push({ dir, cmd, script: id, ci });
+        if (pkg) commands.push({ ...call, dir: pkg.dir, cmd: exec[2] });
+      } else if (cmd) commands.push({ ...call, dir, cmd });
     }
   };
   for (const file of platform) {
+    let lineNumber = 0;
     // Keep step-level working directories separate, regardless of YAML key order.
     for (const step of read(file).split(/\r?\n(?=[ \t]*-[ \t]+)/)) {
       const cwd = step.match(/^[ \t]*(?:-\s*)?working-directory:\s*([^#\r\n]+)/m)?.[1];
       const dir = cwd ? posix.normalize(cwd.trim().replace(/^['"]|['"]$/g, '')) : '.';
       for (const line of step.split(/\r?\n/)) {
+        lineNumber++;
         const body = line.match(
           /^\s*(?:-\s*)?(?:run:\s*)?((?:pnpm|npm|yarn|npx|nx|playwright|bun)\s+.*)$/,
         )?.[1];
-        if (body) add(dir, body.replace(/\s+#.*$/, ''), undefined, file);
+        if (body) add(dir, body.replace(/\s+#.*$/, ''), undefined, { ci: file, line: lineNumber });
       }
     }
   }
-  // Follow script aliases (including pnpm filters) without running the package manager.
+  // Only seed known root gates and explicit CI calls. Other scripts are inventoried below.
+  const root = packages.find((p) => p.dir === '.');
+  for (const name of ['check', 'type-check', 'typecheck', 'check:types', 'ci:types']) {
+    if (root?.scripts[name]) add('.', root.scripts[name], name, { gate: name });
+  }
+  // Follow aliases without running them. A workflow can call one script both with and
+  // without --forbid-only. Do not merge those two paths when breaking alias cycles.
   const visited = new Set();
-  for (const { dir, cmd, ci } of commands) {
+  for (const { dir, cmd, ci, line, gate, forwarded } of commands) {
     const task = cmd.match(
-      /^(?:pnpm|npm|yarn|bun)\s+(?:--filter\s+(\S+)\s+)?(?:run\s+)?([\w:.-]+)(?:\s|$)/,
+      /^(pnpm|npm|yarn|bun)\s+(?:--filter(?:=|\s+)(\S+)\s+)?(?:run\s+)?([\w:.-]+)(?:\s|$)/,
     );
     if (!task) continue;
-    const [, filter, name] = task;
+    const [, manager, filter, name] = task;
     const pkg = filter ? filtered(filter) : packages.find((p) => p.dir === dir);
     if (!pkg || !Object.hasOwn(pkg.scripts, name)) continue;
-    const id = JSON.stringify([ci, pkg.dir, name]);
+    const args = manager === 'npm' ? cmd.split(/\s--\s/)[1] : cmd;
+    const passGuard = !!(ci && args && (forwarded || cliGuard(args)));
+    const id = JSON.stringify([ci, line, gate, pkg.dir, name, passGuard]);
     if (visited.has(id)) continue;
     visited.add(id);
-    add(pkg.dir, pkg.scripts[name], name, ci);
+    add(pkg.dir, pkg.scripts[name], name, { ci, line, gate, forwarded: passGuard });
   }
+  const checks = commands.slice();
+  // Keep uncalled test entry points visible without crediting them as type checks.
   for (const pkg of packages)
     for (const [name, body] of Object.entries(pkg.scripts)) add(pkg.dir, body, name);
-  return commands;
+  return { commands, checks };
 }
 
 function runner({ cmd, dir }) {
@@ -218,7 +275,7 @@ export function playwright({
   definitions = [],
   plugins = [],
 }) {
-  const commands = entries(packages, platform, read);
+  const { commands, checks } = entries(packages, platform, read);
   const nx = nxCommands(
     commands,
     definitions,
@@ -229,7 +286,7 @@ export function playwright({
   const runners = commands.map((c) => ({ ...c, path: runner(c) })).filter((c) => c.path);
   const explicit = new Set(runners.map((c) => c.path));
   const paths = sources.filter((p) => configName.test(p) || explicit.has(p));
-  const types = typeProjects(configs, commands, read);
+  const types = typeProjects(configs, checks, read);
   const lint = lintProjects(configs, read);
   const claimed = new Set();
   const suites = paths.map((config) => {
@@ -287,15 +344,33 @@ export function playwright({
           ),
       );
     const forbidOnly = onlyMode(text);
+    const byConfig = ['true', 'ci'].includes(forbidOnly);
+    const ciRuns = runs
+      .filter((run) => run.ci)
+      .map((run) => ({
+        file: run.ci,
+        line: run.line,
+        script: run.script,
+        protection:
+          run.forwarded || cliGuard(run.cmd)
+            ? 'cli'
+            : byConfig
+              ? 'config'
+              : forbidOnly === 'unknown'
+                ? 'unknown'
+                : 'missing',
+      }))
+      .sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
     const typescript = coverage(files.filter(tsFile), types);
-    const eslint = coverage(files, lint);
+    const issues = [];
+    const eslint = { ...coverage(files, lint, issues), issues };
     if (!runs.length) review.push('script');
     if (pendingNx || nxTargets.some((t) => t.inferred)) review.push('nxTarget');
     if (typescript.unmatchedCount) review.push('typescript');
-    if (eslint.unmatchedCount) review.push('eslint');
+    if (eslint.unmatchedCount || issues.length) review.push('eslint');
     if (
-      !['true', 'ci'].includes(forbidOnly) &&
-      !runs.some((c) => c.ci && /(?:^|\s)--forbid-only(?:\s|$)/.test(c.cmd))
+      (!ciRuns.length && !byConfig) ||
+      ciRuns.some((call) => ['unknown', 'missing'].includes(call.protection))
     )
       review.push('forbidOnly');
     if (!ci.length) review.push('ci');
@@ -310,6 +385,7 @@ export function playwright({
       scripts,
       nxTargets,
       ci,
+      ciRuns,
       forbidOnly,
       typescript,
       eslint,

@@ -12,6 +12,7 @@
 
 逐个配置核对 `testDir`、`testMatch`、`testIgnore`、项目筛选、运行目录和服务。脚本中的 `testFileCount` 统计静态匹配的文件，不能替代实际用例数。若多个项目共用一份配置，按各自覆盖和 CI 入口再拆分。
 
-- `typescript` 和 `eslint` 列出匹配的配置、未匹配文件数和示例。检查根任务是否真的调用对应 tsc 或 vue-tsc、构建模式是否能沿 references 到达子项目、ESLint 的 Playwright 规则是否覆盖该目录。目录中单独存在 tsconfig 或通用 TS 规则不足以证明覆盖。
-- `forbidOnly` 标记显式配置，另核对 CI 参数 `--forbid-only`。`scripts` 和 `ci` 只追踪常见命令、脚本别名和 pnpm 过滤调用。动态 JS、复杂 glob、继承、规则覆盖、工作目录切换、矩阵和自定义编排需人工确认。不能仅凭一条工作流调用推断实际执行或门禁成功。
+- 按套件查看 `review`。`problems` 只记录读取或解析等异常。`typescript` 追踪显式 CI 命令及根 `check`、`type-check`、`typecheck`、`check:types`、`ci:types` 通过别名、pnpm 过滤调用到的 tsc 和 vue-tsc。检查构建模式能否沿 references 到达子项目，其他自定义入口另核对。闲置脚本和局部 tsconfig 不能单独证明覆盖。
+- `eslint` 按文件和配置顺序核对 Playwright 专用规则。摘要中的 `ESLint —` 表示未确认能拦截独占用例的规则。查看 `eslint.issues` 的文件、配置与级别，区分 `warn`、`off` 和 `unknown`。检查实际命令的警告阈值和最终生效配置。
+- `forbidOnly` 标记显式配置。逐项核对 `ciRuns` 的文件、行号与 `protection`。保护可来自配置（`config`）或参数 `--forbid-only`（`cli`）。任一调用缺失（`missing`）或不明确（`unknown`）都要复核。`scripts` 和 `ci` 只追踪常见命令、脚本别名和 pnpm 过滤调用。动态 JS、复杂 glob、继承、规则覆盖、工作目录切换、矩阵和自定义编排需人工确认。不能仅凭一条工作流调用推断实际执行或门禁成功。
 - 接入验收时逐套列出实际测试，核对 CI 过滤条件。在隔离副本对每套 TS 用例注入类型错误，对每套 Playwright 用例验证独占测试会被专用规则和 CI 拒绝，恢复后复跑各自入口。只读诊断不执行这些命令。

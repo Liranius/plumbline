@@ -16,6 +16,8 @@ node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summ
 
 诊断只扫描你指定的目录，即使它位于另一个 Git 仓库内。工具不会加载项目配置代码，结果写入标准输出。去掉 `--summary zh` 可得到 JSON。重点查看 `e2eSuites`、`unmatchedE2E`、`evidence.records` 和 `problems`。完整报告还含本地路径、Git 元数据及其他治理提示，分享前请检查。
 
+逐套查看 `e2eSuites[].review`。`problems` 为空只表示没有记录读取或解析异常，键盘套件仍有三项缺口。摘要中的 `ESLint —` 表示未确认能拦截独占用例的 Playwright 专用规则，通用 lint 任务仍可能扫描该文件。
+
 | 套件 | 依据 | 核对重点 |
 | --- | --- | --- |
 | [鼠标](../examples/dual-suite/playwright.config.ts) | 一个文件、`test:e2e`、根 tsconfig、Playwright 专用规则、`forbidOnly: true` | 保留为对照 |
@@ -52,7 +54,7 @@ node verification/dual-suite.mjs --offline
 | 将测试改成 `test.only`，分别运行单文件 ESLint 和根 lint | 退出 0 | 非零，同一文件报 `playwright/no-focused-test` | 退出 0 |
 | 对独占用例运行 Playwright `--list` | 退出 0 | 非零，`forbidOnly` 指向键盘用例 | 退出 0，列出一个用例 |
 
-鼠标套件在修复前后都必须拦住所有故障。每轮结束时，两个 Chromium 用例都应通过，源文件哈希应与注入前一致。最终一行以 `PASS` 开头。无关错误、缺依赖、正常对照未选中用例或恢复失败都会令脚本失败。
+脚本还会复验闲置类型脚本、警告级规则、后续规则覆盖和不同 CI 调用，详见[预期结果](acceptance.zh-CN.md)。鼠标套件在修复前后都必须拦住所有故障。每轮结束时，两个 Chromium 用例都应通过，源文件哈希应与注入前一致。最终一行以 `PASS` 开头。无关错误、缺依赖、正常对照未选中用例或恢复失败都会令脚本失败。
 
 ## 4. 检查结果与排错
 

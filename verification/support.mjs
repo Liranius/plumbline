@@ -142,11 +142,18 @@ export function checkProbe(kind, result, suite, shouldReject) {
   const { code, output } = result;
   if (!shouldReject) {
     assert.equal(code, 0, 'Expected the original coverage gap\n' + output);
-    if (kind === 'forbidOnly') expectListed(output, suite);
+    if (kind === 'forbidOnly' || kind === '--forbid-only') expectListed(output, suite);
     return;
   }
   assert(code > 0, 'Expected a rejection for ' + suite.spec + ' (' + kind + ')');
   const lines = output.split(/\r?\n/);
+  const rejectsFocus = (source) =>
+    lines.some(
+      (line) =>
+        line.includes('.only') &&
+        line.includes(source) &&
+        line.includes(basename(suite.spec) + ' ' + suite.title),
+    );
   const matches = {
     TS2322: lines.some(
       (line) => line.startsWith(suite.spec + '(') && line.includes('error TS2322:'),
@@ -156,12 +163,8 @@ export function checkProbe(kind, result, suite, shouldReject) {
         line.trim().endsWith('/' + suite.spec) &&
         /\berror\b.*\bplaywright\/no-focused-test\s*$/.test(lines[i + 1] ?? ''),
     ),
-    forbidOnly: lines.some(
-      (line) =>
-        line.includes('.only') &&
-        line.includes('forbidOnly') &&
-        line.includes(basename(suite.spec) + ' ' + suite.title),
-    ),
+    forbidOnly: rejectsFocus('forbidOnly'),
+    '--forbid-only': rejectsFocus('--forbid-only'),
   };
   assert(
     matches[kind],

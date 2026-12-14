@@ -59,6 +59,14 @@ test('CI reaches a standalone Nx target without changing pnpm membership or clai
     const [web, docs] = report.e2eSuites;
     assert.equal(web.scope, 'project');
     assert.deepEqual(web.ci, ['.github/workflows/ci.yml']);
+    assert.deepEqual(web.ciRuns, [
+      {
+        file: '.github/workflows/ci.yml',
+        line: 20,
+        script: 'nx run @reader/web-e2e:e2e',
+        protection: 'missing',
+      },
+    ]);
     assert.deepEqual(web.review, ['forbidOnly']);
     assert.equal(web.nxTargets.length, 1);
     assert.equal(web.nxTargets[0].source, 'apps/web-e2e/project.json');

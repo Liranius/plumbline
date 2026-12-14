@@ -49,7 +49,7 @@ Temporary files are cleaned up by default. Add `--keep` to retain the printed di
 
 ## Local run on 2026-12-13
 
-This historical run used the previous compressed archive. The [current candidate](release-candidate.md) preserves its contents and uses a new ZIP digest.
+This historical run used the previous compressed archive. The [current candidate](release-candidate.md) uses uncompressed entries and updated diagnostics. The live results below apply to the earlier version.
 
 Windows with Git 2.51.0, Node.js 24.21.0, pnpm 12.4.2 and Python 3.14.5. All three projects used the Skills 1.1.0 ZIP with SHA-256 `90a1e03df1d896f5a4495bdd101b320760ee2bd53020a36272a7f49ccca59c4a` and a populated pnpm cache. The prefixes identify the lockfiles for this run.
 

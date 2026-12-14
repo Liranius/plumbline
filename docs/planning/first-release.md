@@ -2,7 +2,7 @@
 
 2026-12-14 · 首版候选 · [素材迁移清单](migration-inventory.md) · [迁移前复验](verification-baseline.md)
 
-第一阶段已提供[中文快速开始](../quickstart.zh-CN.md)和[英文快速开始](../quickstart.md)。双套件示例与复验脚本可独立运行。新用户走查仍待开展。
+第一阶段已提供[中文快速开始](../quickstart.zh-CN.md)和[英文快速开始](../quickstart.md)。双套件示例与复验脚本可独立运行。独立 Agent 已在 `4ad967c` 上完成首次走查，真人走查待开展。
 
 第二阶段已加入[三种存量布局的重复接入回归](../quickstart.zh-CN.md#existing-projects)。独立 Nx 目标分别核对静态调用与实际项目图。自动修复限于内置样例。
 
@@ -10,7 +10,7 @@
 
 第四阶段已加入[新建工程与知识延续验收](../new-projects.zh-CN.md)。从已校验的安装包生成三种布局。分开运行工程检查、同树历史改写、真实知识服务与独立会话读回。
 
-第五阶段已整理[首版候选与待确认项](../release-candidate.zh-CN.md)、[适用范围](../scope.zh-CN.md)和[验收示例](../acceptance.zh-CN.md)。中英文命令与摘要共用一组回归测试。
+第五阶段已整理[首版候选与待确认项](../release-candidate.zh-CN.md)、[适用范围](../scope.zh-CN.md)和[验收示例](../acceptance.zh-CN.md)。中英文命令与摘要共用一组回归测试。发布前复核已将类型任务可达性、ESLint 规则级别和覆盖顺序、逐条 CI 调用的独占限制纳入[双套件复验](../acceptance.zh-CN.md)。
 
 首版要让第一次接触 Plumbline 的开发者回答一个实际问题。**两套浏览器测试都通过了，为什么检查仍会放过第二套里的类型错误和独占用例？** 用户应能从只读报告定位到具体文件和检查入口，选定改动，再亲手证明问题已被拦截。
 

@@ -49,7 +49,7 @@ node verification/new-projects.mjs --layout single --live --session
 
 ## 2026-12-13 本地验收
 
-本次历史记录使用先前的压缩包。[当前候选](release-candidate.zh-CN.md)保留包内内容，整包摘要已更新。
+以下记录使用先前的压缩包。[当前候选](release-candidate.zh-CN.md)改用无压缩存储并更新了诊断。下表的真实服务与新会话结果属于前一版本。
 
 在 Windows 上使用 Git 2.51.0、Node.js 24.21.0、pnpm 12.4.2 与 Python 3.14.5。三个工程的安装来源均为 Skill 1.1.0，ZIP 的 SHA-256 为 `90a1e03df1d896f5a4495bdd101b320760ee2bd53020a36272a7f49ccca59c4a`。pnpm 使用本地缓存。以下摘要用于识别本次锁文件。
 

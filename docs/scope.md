@@ -13,7 +13,7 @@ Use Plumbline to review repository practices and Vue 3 applications built with V
 
 ## Where human review matters
 
-- The inspector follows explicit Playwright calls and Nx targets. Check plugin inference, computed paths, filters, conflicts and CI conditions against the actual project graph and logs. A workflow file alone cannot establish a passing run or a merge restriction.
+- The inspector follows explicit Playwright calls and Nx targets. Type coverage follows literal CI commands and the root scripts `check`, `type-check`, `typecheck`, `check:types` and `ci:types`, including supported aliases and pnpm filters. Check custom entry points, ESLint overrides, plugin inference, computed paths, filters, conflicts and CI conditions against the actual project graph and logs. A workflow file alone cannot establish a passing run or a merge restriction.
 - Dependency checks compare common literal imports under the application's `src/` with its own manifest. Review computed imports, custom aliases and other roots. The mixed Nx fixture preserves the backend task. It provides no backend framework assessment.
 - Keep the [standards' adoption rules](standards-map.md), including Lefthook and commitlint. Document any allowed equivalent with coverage, failure propagation and recovery. Record remaining gaps explicitly, even if the static report is empty.
 - React, SSR, backend-specific rules, deployment, other agent integrations and long-term outcomes are outside this candidate. The English guides cover usage and verification. The standards, Skill instructions and generated guidance are primarily in Chinese.

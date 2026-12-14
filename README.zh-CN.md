@@ -4,7 +4,7 @@
 
 Plumbline 帮助开发者和编程助手确认工程检查到底覆盖了哪些测试。第一个样例是一个 Vue 计数器。两套 Chromium 测试都能通过，其中一套仍会放过类型错误和独占用例。
 
-适用于 Vue 3、Vite、TypeScript 的单包、pnpm 工作区和 Nx 工程。[候选清单](docs/release-candidate.zh-CN.md)区分验收结果和发布前待定事项。Skill 版本 1.1.0 与规范修订 v1.18 分别编号。
+适用于 Vue 3、Vite、TypeScript 的单包、pnpm 工作区和 Nx 工程。[候选清单](docs/release-candidate.zh-CN.md)区分验收结果和发布前待定事项。Skill 版本 1.1.1 与规范修订 v1.18 分别编号。
 
 ## 试用只读诊断
 

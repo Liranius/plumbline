@@ -14,6 +14,7 @@ node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summ
 [project] apps/web/e2e/playwright.config.ts
   Files (1)  apps/web/e2e/keyboard.spec.ts
   forbidOnly  false
+  Focus guard .github/workflows/ci.yml:30 test:keyboard missing
   Review  typescript, eslint, forbidOnly
 ```
 
@@ -30,6 +31,17 @@ node verification/dual-suite.mjs --install-browser
 | List the focused test in CI | One test listed | `forbidOnly` rejects it | One normal test listed |
 
 The click suite must catch every fault throughout. Require both Chromium interactions on the production build before and after repair. A tool startup error, unrelated diagnostic, empty test selection or changed source hash fails the experiment.
+
+### Four variations on the repaired copy
+
+| Variation | Static evidence | Command result |
+| --- | --- | --- |
+| Remove the keyboard path from the root tsconfig. Add a working child script without calling it | `typescript` remains in `review` | Root type check exits 0 on the injected error. Calling the child directly and then through the root rejects `TS2322` |
+| Set `playwright/no-focused-test` to `warn` | `eslint.issues` records `warn` | Both lint commands warn and exit 0 |
+| Add a later matching block with the rule set to `off` | `eslint.issues` records `off` | Both lint commands exit 0 without the diagnostic |
+| Disable the configuration guard and give just one of two CI calls `--forbid-only` | `ciRuns` shows `missing` and `cli`. The `forbidOnly` review remains | The original call lists the focused test. The flagged call rejects it by name |
+
+Check each CI file and line. A guard in configuration appears as `config`. Computed guards or rule levels may appear as `unknown` and require review. Every variation restores the source bytes. Confirm the effective ESLint configuration and warning thresholds in your project.
 
 ## 2. A package that installs despite a missing declaration
 

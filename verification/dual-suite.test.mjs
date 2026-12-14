@@ -117,6 +117,115 @@ test('commented CI calls and a local-only tsconfig do not establish coverage', (
   assert.deepEqual(suite.eslint.unmatched, [keyboard.spec]);
 });
 
+function keyboardSuite(root) {
+  return JSON.parse(inspect(root)).e2eSuites.find((s) => s.examples.includes(keyboard.spec));
+}
+
+function scripts(root, file, changes) {
+  const path = join(root, file);
+  const manifest = JSON.parse(readFileSync(path, 'utf8'));
+  Object.assign(manifest.scripts, changes);
+  writeFileSync(path, JSON.stringify(manifest));
+}
+
+test('only reachable type commands cover a suite, including filtered aliases and CI', (t) => {
+  const root = fixture(t);
+  const manual = 'pnpm --filter @counter/web run check:manual';
+  scripts(root, 'apps/web/package.json', { 'check:manual': 'tsc -p e2e/tsconfig.json' });
+  scripts(root, 'package.json', { manual, cycle: 'pnpm run cycle', build: manual });
+  writeFileSync(join(root, '.github/workflows/ci.yml'), 'steps:\n  - run: pnpm run type-check\n');
+  assert.deepEqual(keyboardSuite(root).typescript.unmatched, [keyboard.spec]);
+  scripts(root, 'package.json', { 'type-check': 'pnpm run cycle && pnpm run manual' });
+  assert.deepEqual(keyboardSuite(root).typescript.configs, ['apps/web/e2e/tsconfig.json']);
+  scripts(root, 'package.json', { 'type-check': 'tsc -p tsconfig.json' });
+  assert(keyboardSuite(root).review.includes('typescript'));
+  scripts(root, 'package.json', { 'type-check': 'tsc --showConfig -p apps/web/e2e/tsconfig.json' });
+  assert(keyboardSuite(root).review.includes('typescript'));
+  writeFileSync(join(root, '.github/workflows/ci.yml'), 'steps:\n  - run: ' + manual + '\n');
+  assert(!keyboardSuite(root).review.includes('typescript'));
+});
+
+test('Playwright lint warnings and disabled or computed rules stay in review', (t) => {
+  const root = fixture(t);
+  applyRepair(root);
+  const config = join(root, 'eslint.config.mjs');
+  const initial = readFileSync(config, 'utf8');
+  for (const [value, severity] of [
+    ["'warn'", 'warn'],
+    ['[1, {}]', 'warn'],
+    ['0', 'off'],
+    ["['off']", 'off'],
+    ['enabled ? 2 : 0', 'unknown'],
+  ]) {
+    writeFileSync(config, initial.replace("'error'", value));
+    const suite = keyboardSuite(root);
+    assert.deepEqual(suite.review, ['eslint'], value);
+    assert.equal(suite.eslint.issues[0].severity, severity);
+  }
+});
+
+test('the last applicable flat config wins per file, including global overrides', (t) => {
+  const root = fixture(t);
+  applyRepair(root);
+  const config = join(root, 'eslint.config.mjs');
+  const before = readFileSync(config, 'utf8');
+  const append = (s) => writeFileSync(config, before.replace('\n];', '\n' + s + '\n];'));
+  const off =
+    "{ files: ['apps/web/e2e/**/*.spec.ts'], rules: { 'playwright/no-focused-test': 'off' } },";
+  append(off);
+  assert.deepEqual(keyboardSuite(root).review, ['eslint']);
+  assert.deepEqual(
+    JSON.parse(inspect(root)).e2eSuites.find((s) => s.config === 'playwright.config.ts').review,
+    [],
+  );
+  append(off + "{rules: {'playwright/no-focused-test': [2]}},");
+  assert.deepEqual(keyboardSuite(root).review, []);
+  append("{rules: {'playwright/no-focused-test': 0}},");
+  assert.deepEqual(keyboardSuite(root).review, ['eslint']);
+  append("{files: otherPaths, rules: {'playwright/no-focused-test': 0}},");
+  assert.equal(keyboardSuite(root).eslint.issues[0].severity, 'unknown');
+  append("{ignores: ['apps/web/**'], rules: {'playwright/no-focused-test': 0}},");
+  assert.deepEqual(keyboardSuite(root).review, []);
+});
+
+test('one guarded CI call cannot mask another unguarded call to the same suite', (t) => {
+  const root = fixture(t);
+  const ci = join(root, '.github/workflows/ci.yml');
+  const script = '  - run: pnpm run test:keyboard';
+  const flagged =
+    '  - run: pnpm exec playwright test --config apps/web/e2e/playwright.config.ts --forbid-only';
+  for (const guarded of [flagged, script + ' --forbid-only']) {
+    writeFileSync(ci, ['steps:', guarded, script, ''].join('\n'));
+    const mixed = keyboardSuite(root);
+    assert(mixed.review.includes('forbidOnly'));
+    assert.deepEqual(
+      mixed.ciRuns.map((r) => [r.line, r.protection]),
+      [
+        [2, 'cli'],
+        [3, 'missing'],
+      ],
+    );
+    writeFileSync(ci, ['steps:', guarded, ''].join('\n'));
+    assert(!keyboardSuite(root).review.includes('forbidOnly'));
+  }
+  writeFileSync(ci, ['steps:', script + ' -- --forbid-only', ''].join('\n'));
+  assert(keyboardSuite(root).review.includes('forbidOnly'));
+  writeFileSync(ci, ['steps:', script, flagged, ''].join('\n'));
+  writeFileSync(join(root, '.github/workflows/extra.yml'), 'steps:\n' + script + '\n');
+  const calls = keyboardSuite(root).ciRuns;
+  assert.equal(calls.length, 3);
+  assert.equal(calls.filter((r) => r.protection === 'missing').length, 2);
+  assert.match(inspect(root, '--summary', 'en'), /extra\.yml:2 test:keyboard missing/);
+  rmSync(join(root, '.github/workflows/extra.yml'));
+  applyRepair(root);
+  writeFileSync(ci, ['steps:', script, flagged, ''].join('\n'));
+  assert.deepEqual(
+    keyboardSuite(root).ciRuns.map((r) => r.protection),
+    ['config', 'cli'],
+  );
+  assert.deepEqual(keyboardSuite(root).review, []);
+});
+
 test('conflicting current records have no single adopted version', (t) => {
   const root = fixture(t);
   writeFileSync(join(root, 'README.md'), '# Engineering standards v1.18\n');
@@ -160,6 +269,14 @@ test('wrong file, unrelated failure, missing diagnostics, and empty selection ca
     '/app/apps/web/e2e/keyboard.spec.ts\n  1:2  error  another rule\n\n/app/e2e/smoke.spec.ts\n  1:2  error  focused playwright/no-focused-test',
   );
   rejected('forbidOnly', 'Error: forbidOnly in smoke.spec.ts click increments');
+  rejected(
+    '--forbid-only',
+    'Error: .only rejected by forbidOnly in keyboard.spec.ts keyboard increments',
+  );
+  rejected(
+    '--forbid-only',
+    'Error: .only rejected by --forbid-only in smoke.spec.ts click increments',
+  );
   rejected('forbidOnly', 'Failed to load configuration');
   assert.throws(() =>
     checkProbe('forbidOnly', { code: 0, output: 'Total: 0 tests in 0 files' }, keyboard, false),

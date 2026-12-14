@@ -4,7 +4,7 @@
 
 Plumbline helps developers and coding agents check which tests their engineering rules actually cover. The first example is a Vue counter with two green Chromium suites. One suite can still admit a type error and a focused test.
 
-Use it on Vue 3, Vite and TypeScript projects in a single package, a pnpm workspace or Nx. The [candidate checklist](docs/release-candidate.md) separates results from outstanding release decisions. The Skills version (1.1.0) and standards revision (v1.18) have their own numbering.
+Use it on Vue 3, Vite and TypeScript projects in a single package, a pnpm workspace or Nx. The [candidate checklist](docs/release-candidate.md) separates results from outstanding release decisions. The Skills version (1.1.1) and standards revision (v1.18) have their own numbering.
 
 ## Try the read-only inspection
 

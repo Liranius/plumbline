@@ -383,7 +383,16 @@ function printSuites(data, zh) {
     );
     console.log('  TypeScript  ' + coverage(suite.typescript));
     console.log('  ESLint  ' + coverage(suite.eslint));
+    for (const issue of suite.eslint.issues)
+      console.log('  playwright/no-focused-test', issue.severity, issue.file, issue.config);
     console.log('  forbidOnly  ' + suite.forbidOnly);
+    for (const run of suite.ciRuns)
+      console.log(
+        zh ? '  独占限制' : '  Focus guard',
+        run.file + ':' + run.line,
+        run.script ?? 'playwright',
+        run.protection,
+      );
     for (const target of suite.nxTargets)
       console.log(
         '  Nx  ' + target.project + ':' + target.target,

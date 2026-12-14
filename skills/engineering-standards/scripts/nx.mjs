@@ -102,6 +102,7 @@ export function nxCommands(commands, definitions, plugins, configs) {
         cmd: expand(cmd.trim()),
         dir: path,
         ci: entry.ci,
+        line: entry.line,
         script: entry.script ?? 'nx run ' + name + ':' + target,
         nx: { ...ref, cwd: path, inferred },
       });

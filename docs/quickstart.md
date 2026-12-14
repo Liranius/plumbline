@@ -16,6 +16,8 @@ node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summ
 
 The inspector reads the directory you supply, even when it sits inside a larger Git repository. It writes to stdout without importing project configuration. Omit `--summary en` for JSON. The main fields are `e2eSuites`, `unmatchedE2E`, `evidence.records` and `problems`. The full report also contains local paths, Git metadata and broader governance hints. Review it before sharing.
 
+Read `e2eSuites[].review` for gaps in each suite. An empty `problems` array means no reading or parsing problems were recorded. The keyboard suite still has three gaps. `ESLint —` means the inspector could not confirm a blocking Playwright rule. A general lint task may still scan the file.
+
 | Suite | Evidence | What to check |
 | --- | --- | --- |
 | [Click](../examples/dual-suite/playwright.config.ts) | One file, `test:e2e`, root tsconfig, Playwright lint rule, `forbidOnly: true` | Keep this as the control |
@@ -52,7 +54,7 @@ The verifier creates a temporary Git repository without a remote, checks repeate
 | Use `test.only` with ESLint, directly and via root lint | Exit 0 | Nonzero, `playwright/no-focused-test` in that file | Exit 0 |
 | Run Playwright with `--list` on that focused test | Exit 0 | Nonzero, `forbidOnly` names the keyboard test | Exit 0, one test listed |
 
-The click suite must reject all faults in both phases. Each phase must end with two passing Chromium tests and matching source hashes. The final line starts with `PASS`. An unrelated error, missing dependency, empty normal selection or failed recovery fails the run.
+The verifier also tries an unused type script, a warning, a later rule override and mixed CI calls. See the [expected results](acceptance.md). The click suite must reject all faults in both phases. Each phase must end with two passing Chromium tests and matching source hashes. The final line starts with `PASS`. An unrelated error, missing dependency, empty normal selection or failed recovery fails the run.
 
 ## 4. Inspect the result or troubleshoot
 
