@@ -270,7 +270,7 @@ async function failureChecks(root, app) {
   );
 }
 
-function hooks(root) {
+export function hooks(root, extension = 'ts') {
   // Use the disposable seed, never the user's hooks or worktree.
   const env = { CI: '', GIT_CONFIG_GLOBAL: join(root, '.git', 'trial-config') };
   command(root, 'pnpm', ['run', 'hooks:install'], { env });
@@ -280,7 +280,7 @@ function hooks(root) {
     const result = commit(message);
     assert.equal(result.code, 0, result.output.slice(-1500));
   };
-  const file = 'src-hook.ts';
+  const file = 'src-hook.' + extension;
   const path = join(root, file);
   const text = 'export const sample=1\n' + '// line\n'.repeat(10);
   const head = git(root, 'rev-parse', 'HEAD');
@@ -296,9 +296,10 @@ function hooks(root) {
   assert(committed.includes('sample = 1;') && !committed.includes('local draft'), committed);
   assert(read(root, file).includes('local draft'));
   writeFileSync(path, committed);
-  git(root, 'mv', file, 'hook-renamed.ts');
+  const renamed = 'hook-renamed.' + extension;
+  git(root, 'mv', file, renamed);
   success('test: rename hook probe');
-  git(root, 'rm', 'hook-renamed.ts');
+  git(root, 'rm', renamed);
   success('test: delete hook probe');
   writeFileSync(join(root, 'hook-note.txt'), 'unchanged\n');
   git(root, 'add', 'hook-note.txt');

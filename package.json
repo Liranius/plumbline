@@ -1,0 +1,45 @@
+{
+  "name": "plumbline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "hooks:install": "lefthook install",
+    "inspect": "node scripts/inspect-repository.mjs",
+    "format": "oxfmt --write .",
+    "ci:format": "oxfmt --check .",
+    "ci:lint": "oxlint --deny-warnings . && eslint --max-warnings 0 .",
+    "test:unit": "node --test \"verification/*.test.mjs\"",
+    "test:governance": "node verification/repository.mjs",
+    "test:memory": "node verification/repository-memory.mjs",
+    "check": "pnpm run ci:format && pnpm run ci:lint && pnpm run test:unit",
+    "knowledge:setup": "node scripts/knowledge.mjs setup",
+    "knowledge:doctor": "node scripts/knowledge.mjs doctor",
+    "knowledge:cli": "node scripts/knowledge.mjs cli",
+    "knowledge:check": "node scripts/knowledge-review.mjs check",
+    "knowledge:find": "node scripts/knowledge-review.mjs find"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.2.2",
+    "@commitlint/config-conventional": "21.2.2",
+    "@eslint/js": "10.0.1",
+    "eslint": "10.11.0",
+    "eslint-plugin-oxlint": "1.82.0",
+    "globals": "17.12.0",
+    "js-yaml": "4.3.2",
+    "lefthook": "2.1.14",
+    "oxfmt": "0.67.0",
+    "oxlint": "1.82.0"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=24.21.0 <25",
+      "onFail": "error"
+    }
+  },
+  "engines": {
+    "node": ">=24.21.0 <25",
+    "pnpm": "12.4.2"
+  },
+  "packageManager": "pnpm@12.4.2"
+}

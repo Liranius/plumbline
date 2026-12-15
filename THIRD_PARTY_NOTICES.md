@@ -30,6 +30,8 @@ The [candidate checks](docs/release-candidate.md) cover the default payload. Rev
 
 ## Basic Machines / Basic Memory
 
+The repository itself uses the [knowledge assets](skills/basic-memory-setup/assets/vue-baseline/NOTICE.md). On 2026-12-15 the launcher and maintenance instructions were adapted for Plumbline. The local settings disable event capture and automatic checkpoints. The [repository schema copies](docs/knowledge/schemas/) carry Plumbline permalinks, the original notices and their [AGPL-3.0-or-later license](docs/knowledge/schemas/LICENSE). These files remain outside the Skills ZIP.
+
 The MIT license excludes the following materials from [the pinned Codex plugin](https://github.com/basicmachines-co/basic-memory/tree/1d0e09b6f4876c3f339c30e8dbfcf66e59e2c356/plugins/codex).
 
 - [coding-session.md](skills/basic-memory-setup/assets/vue-baseline/schemas/coding-session.md), [decision.md](skills/basic-memory-setup/assets/vue-baseline/schemas/decision.md) and [task.md](skills/basic-memory-setup/assets/vue-baseline/schemas/task.md) retain [AGPL-3.0-or-later](skills/basic-memory-setup/assets/vue-baseline/schemas/LICENSE). Changes on 2026-10-29 added permalinks and normalized formatting. The October 30 change added provenance. Each generated project retains the source text and license under `docs/knowledge/schemas/`, with a dated project permalink adjustment and root notices.

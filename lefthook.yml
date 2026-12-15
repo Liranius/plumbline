@@ -1,0 +1,31 @@
+glob_matcher: doublestar
+pre-commit:
+  piped: true
+  exclude:
+    - 'examples/**'
+    - 'skills/**'
+    - 'standards/**'
+    - 'README*.md'
+    - 'THIRD_PARTY_NOTICES.md'
+    - 'docs/{acceptance*,distribution*,new-projects*,quickstart*,release-candidate*,scope*,standards-map}.md'
+    - 'docs/planning/**'
+    - 'docs/knowledge/schemas/**'
+    - 'scripts/bundle/{skills,sources}.json'
+    - 'pnpm-lock.yaml'
+  jobs:
+    - name: oxlint
+      glob: '**/*.{js,mjs,cjs}'
+      run: pnpm exec oxlint --fix --deny-warnings "{staged_files}"
+      stage_fixed: true
+    - name: eslint
+      glob: '**/*.{js,mjs,cjs}'
+      run: pnpm exec eslint --fix --max-warnings 0 "{staged_files}"
+      stage_fixed: true
+    - name: format
+      run: pnpm exec oxfmt --write --no-error-on-unmatched-pattern "{staged_files}"
+      stage_fixed: true
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit "{1}"

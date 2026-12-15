@@ -45,6 +45,8 @@ The experiment changes only a disposable copy. A final `PASS` confirms that the 
 
 ## Maintenance and distribution
 
+To contribute, read the [repository checks and maintenance policy](docs/engineering-governance.md) and [agent instructions](AGENTS.md). Run `pnpm install --frozen-lockfile`, `pnpm hooks:install` and `pnpm check` at the root. Read-only inspection still works without installing these development tools.
+
 This repository maintains the public standards, Skills, tools, templates and acceptance materials. The reference projects have their own repositories. Source includes samples and verifiers. The Skills ZIP contains the two Skills and a manifest. See [packaging, backups and restoration](docs/distribution.md) and the [candidate checklist](docs/release-candidate.md). The Skills (1.1.2), standards (v1.18) and product releases have separate versions. The standards, Skill instructions and generated guides are primarily in Chinese.
 
 ## Licenses

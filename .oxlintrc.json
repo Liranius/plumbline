@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "unicorn", "oxc"],
+  "categories": { "correctness": "error" },
+  "env": { "node": true, "browser": false },
+  "ignorePatterns": ["examples/**", ".trial/**", ".validation/**", "scripts/bundle/.runtime/**"]
+}
