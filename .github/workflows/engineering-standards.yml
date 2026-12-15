@@ -2,7 +2,9 @@ name: Plumbline Skills
 
 on:
   push:
+    branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +29,8 @@ jobs:
   tests:
     name: Test engineering standards (${{ matrix.os }})
     needs: snapshot
+    # Report a failed or skipped snapshot, but let GitHub cancel running jobs.
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -38,40 +42,82 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
+      - name: Require a verified standards snapshot
+        if: needs.snapshot.result != 'success'
+        working-directory: .
+        run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        id: node
         with:
-          node-version-file: skills/engineering-standards/assets/common/.node-version.tpl
+          node-version-file: .node-version
           package-manager-cache: false
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        id: pnpm
         with:
-          version: '12.4.2'
           cache: false
-      - name: Check the reviewed snapshot on this platform
-        run: ${{ matrix.python }} -B -X utf8 bundle.py check
-      - name: Build and verify the reviewed Skills
-        run: |
-          ${{ matrix.python }} -B -X utf8 bundle.py build
-          ${{ matrix.python }} -B -X utf8 bundle.py verify
-      - name: Test guides, notices, packaging, rollback and generated projects
-        run: ${{ matrix.python }} -B -X utf8 -m unittest discover -v
-      - name: Test read-only inspection, adoption and fault checks
+      - name: Install root development tools
+        id: install
         working-directory: .
-        run: node --test verification/dual-suite.test.mjs verification/existing.test.mjs verification/new-projects.test.mjs
+        run: pnpm install --frozen-lockfile
+      - name: Check all new non-merge commits
+        id: commits
+        if: github.event_name == 'pull_request'
+        working-directory: .
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci.mjs commits
+      - name: Check the reviewed snapshot on this platform
+        id: snapshot
+        run: ${{ matrix.python }} -B -X utf8 bundle.py check
+      - name: Build the reviewed Skills
+        id: build
+        run: ${{ matrix.python }} -B -X utf8 bundle.py build
+      - name: Verify the distribution
+        id: verify
+        run: ${{ matrix.python }} -B -X utf8 bundle.py verify
+      - name: Test guides, notices, packaging, rollback and generated projects
+        id: python
+        run: ${{ matrix.python }} -B -X utf8 -m unittest discover -v
+      - name: Check formatting, lint and run Node tests
+        id: checks
+        working-directory: .
+        run: pnpm run check
+      - name: Test root hooks and failure paths in an isolated repository
+        id: governance
+        working-directory: .
+        run: pnpm run test:governance
+      - name: Review knowledge sources without a running service
+        id: knowledge
+        working-directory: .
+        run: pnpm run knowledge:check --all
       - name: Verify dual-suite faults and recovery in Chromium
+        id: dual
         if: github.event_name == 'workflow_dispatch'
         working-directory: .
         run: node verification/dual-suite.mjs --install-browser
       - name: Verify two adoption passes in all existing layouts
+        id: existing
         if: github.event_name == 'workflow_dispatch'
         working-directory: .
         run: node verification/existing.mjs
       - name: Verify all three generated projects with Chromium
+        id: generated
         if: github.event_name == 'workflow_dispatch'
         working-directory: .
         run: node verification/new-projects.mjs
       - name: Check the source checkout for unexpected changes
+        id: clean
         working-directory: .
         run: ${{ matrix.python }} -c "import subprocess, sys; sys.exit(bool(subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'])))"
+      - name: Require every applicable step to succeed
+        if: always()
+        working-directory: .
+        env:
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: node scripts/ci.mjs verify

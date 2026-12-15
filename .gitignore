@@ -2,3 +2,11 @@
 /.trial/
 __pycache__/
 *.py[cod]
+node_modules/
+/.validation/
+/.idea/
+/.eslintcache
+*.log
+.env
+.env.*
+!.env.example

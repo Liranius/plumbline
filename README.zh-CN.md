@@ -45,6 +45,8 @@ node verification/dual-suite.mjs --install-browser
 
 ## 维护与分发
 
+修改 Plumbline 源码前，先读[仓库治理与验收](docs/engineering-governance.md)和 [Agent 操作约定](AGENTS.md)。根目录执行 `pnpm install --frozen-lockfile`、`pnpm hooks:install` 和 `pnpm check`。根级工具只服务于维护工作，使用只读诊断仍然无需安装依赖。
+
 本仓库维护公开规范、配套 Skill、工具、模板和验收材料。参考工程各自维护。源码含样例和验证脚本，Skill ZIP 只含两套 Skill 及清单。见[打包、备份与恢复](docs/distribution.zh-CN.md)及[首版候选清单](docs/release-candidate.zh-CN.md)。Skill 1.1.2、规范 v1.18 和产品发行版分别编号。
 
 ## 许可

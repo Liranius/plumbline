@@ -1,0 +1,23 @@
+{
+  "singleQuote": true,
+  "printWidth": 100,
+  "ignorePatterns": [
+    "examples/**",
+    "skills/**",
+    "standards/**",
+    "README*.md",
+    "THIRD_PARTY_NOTICES.md",
+    "docs/acceptance*.md",
+    "docs/distribution*.md",
+    "docs/new-projects*.md",
+    "docs/quickstart*.md",
+    "docs/release-candidate*.md",
+    "docs/scope*.md",
+    "docs/standards-map.md",
+    "docs/planning/**",
+    "docs/knowledge/schemas/**",
+    "scripts/bundle/skills.json",
+    "scripts/bundle/sources.json",
+    "pnpm-lock.yaml"
+  ]
+}
