@@ -1,62 +1,126 @@
-# 找出漏检的 Playwright 套件
+# 快速开始 · 接手一个已有项目
 
 [English](quickstart.md) · [Plumbline](../README.zh-CN.md) · [适用范围](scope.zh-CN.md) · [验收示例](acceptance.zh-CN.md)
 
-两套浏览器测试都能通过，键盘套件却漏掉了三项检查。以下命令从 Plumbline 仓库根目录运行。第 1、2 步无需安装，只读走查到第 2 步即可结束。
+选择一条路径即可。准备 Git 和 Node.js 24.21.0。只读检查无需安装项目依赖。
 
-使用包含 `examples/`、`skills/` 和 `verification/` 的可信源码。单独的 Skill ZIP 不含样例和复验脚本。可解开同批源码归档，也可在已有仓库中执行 `git clone --no-local . ../plumbline-trial` 后进入新目录。Git 克隆只包含已提交的内容。
+- **已有项目要审查** → [让 AI 检查或自己运行诊断](#your-project)，决定哪些地方值得改。
+- **想先看一次完整示范** → [用内置样例做一次合并判断](#walkthrough)，只需可信的 Plumbline 源码。单独的 Skill ZIP 不含样例。
+- **其他任务** → [按范围接入](#adopt)、[保留项目决定](#knowledge)、[核对存量工程](#existing-projects)或[创建新工程](#new-project)。
 
-## 1. 安装前先诊断
+**获取源码。** 已有可信源码或只用已安装的 Skill 时跳过。否则在目标项目的**上一级目录**运行以下命令，随后按所选路径打开相应目录。
 
-准备 Node.js 24.21.0 和 Git，无需 Agent、Python 环境或其他仓库。
+```sh
+git clone https://github.com/Liranius/plumbline.git
+```
+
+<a id="your-project"></a>
+
+## 在自己的项目里发起检查
+
+**使用 AI。** 打开目标仓库，确认编程助手能找到 `engineering-standards`。如果还没有，按[分发指南](distribution.zh-CN.md)校验并把两套 Skill 装到助手实际读取的 Skills 父目录。`.trial/skills` 仅供试装。也可以跳过安装，直接用下方命令。
+
+> 请用 engineering-standards 只读检查当前项目。核对应用是否声明了自己使用的依赖、交付检查是否覆盖正式测试、已有工程约定是否有冲突。按影响列出文件依据、最小建议和未验证项。不要安装依赖、运行项目脚本或改文件。
+
+**直接用工具。** 假设 `plumbline` 和你的项目在同一父目录，留在**你的项目根目录**运行。脚本路径指向 Plumbline，末尾的 `.` 表示被检查的当前目录。若放在别处，将引号中的路径换成脚本的绝对路径。
+
+```sh
+node "../plumbline/skills/engineering-standards/scripts/inspect.mjs" . --summary zh
+```
+
+脚本只读指定范围内的文件和 Git 元数据，不加载项目配置代码。退出 `0` 只表示诊断完成。看每一组的「待核对」，查清调用来源后再作判断。例如，构建成功仍可能借用了根目录的依赖，先对照应用源码的直接导入和应用自身的 `package.json`。
+
+去掉 `--summary zh` 可读 JSON。`runtimeDependencies` 对应运行依赖，`e2eSuites[].review` 和 `unmatchedE2E` 提供测试线索，`evidence.records` 指向已有记录。`problems` 为空只说明未记录读取或解析异常。分享前检查本地路径和 Git 信息。
+
+<a id="adopt"></a>
+
+### 选一项整改，再要求证据
+
+从[规范与条款映射](standards-map.md)确认适用要求，明确告诉助手本次允许改什么。例如发现应用漏声明依赖时，可以继续委托。
+
+> 只补 Web 应用直接使用却未声明的运行依赖，沿用已核实的版本并同步锁文件。保留现有工作区边界、知识标识和其他改动。用干净安装和应用构建复验，报告差异、未运行项和再次接入会不会重复修改。
+
+由你或助手合并配置并核实项目命令。[verify.mjs](../skills/engineering-standards/scripts/verify.mjs) 会实际执行指定的 pnpm 脚本。若已确认本项目有可信的 `type-check` 和 `build` 脚本，且已安装依赖，可在同一项目根目录运行下面的命令。缺少脚本会标为「未运行」。
+
+```sh
+node "../plumbline/skills/engineering-standards/scripts/verify.mjs" . type-check build
+```
+
+另行检查关键业务结果。已有 CI 会按项目配置执行，安装 Skill 不会自动安排定期审查。改动目录或检查入口后，再次请求核查。下方故障实验只支持内置样例，不接受你的仓库路径。
+
+<a id="knowledge"></a>
+
+### 给下一次会话留依据
+
+把采用决定、原因、配置路径和复查条件写入项目已有的治理文档。需要首次接入项目知识时，请求助手使用 [basic-memory-setup](../skills/basic-memory-setup/SKILL.md)。
+
+> 核对现有知识绑定和权威文档，保留项目身份，说明如何接入 Basic Memory。列出需要我配置的运行时或信任设置，先不要迁移历史资料。
+
+已接入的项目按自己的维护指引检索。新会话可先问「请从仓库记录查这条约定，引用配置来源，指出哪些变化需要复验」。[生成工程](../skills/engineering-standards/assets/common/docs/project-knowledge.md.tpl)可用 `pnpm knowledge:check --all` 盘点复核候选。由维护者确认决定是否仍适用。[实际服务和新会话读回](new-projects.zh-CN.md)另验。
+
+<a id="walkthrough"></a>
+
+## 用样例做一次合并判断
+
+有人在新目录加了键盘测试。鼠标点击和键盘操作都能通过。合并前，你要判断原来的检查能不能拦住新目录中的错误。比如调试时遗留 `test.only`，同一套件中的其他用例可能被跳过。这个小样例每套只有一条用例，实验验证能否拒绝这个标记。
+
+**现在切换到 Plumbline 源码根目录。** 打开同时包含 `examples/`、`skills/`、`verification/` 的文件夹，在这里新开终端。可先检查路径。
+
+```sh
+node -p "require('node:fs').existsSync('skills/engineering-standards/scripts/inspect.mjs')"
+```
+
+看到 `true` 再继续。若输出 `false` 或提示找不到 `inspect.mjs`，核对当前目录和源码是否完整。这一步还没运行任何测试。以下命令均在此处执行。
+
+## 1. 找出需要核对的入口
 
 ```sh
 node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summary zh
 ```
 
-诊断只扫描你指定的目录，即使它位于另一个 Git 仓库内。工具不会加载项目配置代码，结果写入标准输出。去掉 `--summary zh` 可得到 JSON。重点查看 `e2eSuites`、`unmatchedE2E`、`evidence.records` 和 `problems`。完整报告还含本地路径、Git 元数据及其他治理提示，分享前请检查。
+输出里三个 `playwright.config.ts` 分别对应三组配置。「正式」是分类，实际使用还要看脚本和[工作流调用](../examples/dual-suite/.github/workflows/ci.yml)。这里读到的是配置，文件数不代表实际执行的用例数。
 
-逐套查看 `e2eSuites[].review`。`problems` 为空只表示没有记录读取或解析异常，键盘套件仍有三项缺口。摘要中的 `ESLint —` 表示未确认能拦截独占用例的 Playwright 专用规则，通用 lint 任务仍可能扫描该文件。
+| 看到的入口 | 如何判断 |
+| --- | --- |
+| [鼠标](../examples/dual-suite/playwright.config.ts) · `test:e2e` | CI 有调用，根类型检查、专用规则和独占限制都能找到。用它作对照 |
+| [键盘](../examples/dual-suite/apps/web/e2e/playwright.config.ts) · `test:keyboard` | CI 也调用，但列出 `typescript, eslint, forbidOnly`。优先核对此处 |
+| [文档示例](../examples/dual-suite/docs/example/playwright.config.ts) | 没有脚本或工作流调用，归为辅助示例，本次不改 |
 
-| 套件 | 依据 | 核对重点 |
-| --- | --- | --- |
-| [鼠标](../examples/dual-suite/playwright.config.ts) | 一个文件、`test:e2e`、根 tsconfig、Playwright 专用规则、`forbidOnly: true` | 保留为对照 |
-| [键盘](../examples/dual-suite/apps/web/e2e/playwright.config.ts) | 一个文件、`test:keyboard`、`forbidOnly: false` | 查找 `typescript, eslint, forbidOnly` 三项提示 |
-| [文档示例](../examples/dual-suite/docs/example/playwright.config.ts) | 一个文件，没有脚本或工作流调用 | 保留为辅助示例 |
+## 2. 看懂风险，选定改动
 
-[样例工作流](../examples/dual-suite/.github/workflows/ci.yml)列出了两个正式入口。这是静态调用依据。该工作流嵌在样例内，不会自动作为 Plumbline 的 CI 运行。报告统计的是匹配文件数，实际用例数需另行验证。
+`—` 表示没找到对应的覆盖依据。键盘目录有[自己的 tsconfig](../examples/dual-suite/apps/web/e2e/tsconfig.json)，[根类型任务](../examples/dual-suite/package.json)却没检查这里。[ESLint](../examples/dual-suite/eslint.config.mjs) 可以解析文件，禁止独占测试的专用规则只匹配根目录。键盘配置的 `forbidOnly` 也没有开启。
 
-## 2. 查看修复方案
-
-键盘目录虽然有[自己的 tsconfig](../examples/dual-suite/apps/web/e2e/tsconfig.json)，[根类型任务](../examples/dual-suite/package.json)却没有选中它。[ESLint 配置](../examples/dual-suite/eslint.config.mjs)能解析两处 TypeScript 文件，但禁止独占测试的专用规则只覆盖根目录的 `e2e/`。
-
-先查看[修复补丁](../verification/cover-keyboard.patch)。它将键盘用例纳入根类型检查和专用规则，在 CI 环境中开启键盘套件的 `forbidOnly`，并将采用决定和来源写入 `docs/engineering-governance.md`。如果只需要诊断，可以到此结束。
+[查看补丁](../verification/cover-keyboard.patch)。它把新目录纳入前两项检查，在 CI 环境下拒绝独占标记，并记录采用依据。浏览器用例数量不变。只想了解诊断可以在此停下。想判断修复是否有效，先想想同一个错误在修复前后分别应该得到什么结果。
 
 ## 3. 在一次性副本中验证
 
-使用 pnpm 12.4.2。首次运行需允许下载依赖和浏览器。Linux 主机还需要 Chromium 所需的系统库。
+使用 pnpm 12.4.2，允许首次下载依赖和浏览器。Linux 还需要 Chromium 系统库。脚本自动复制样例并应用补丁，无需手工修改。
 
 ```sh
 node verification/dual-suite.mjs --install-browser
 ```
 
-已有匹配的 Chromium 时可以省略 `--install-browser`。如果本机还缓存了 pnpm 依赖和注册表元数据，可以改用离线命令。
+已有匹配的 Chromium 可省略 `--install-browser`。如果还缓存了 pnpm 依赖和注册表元数据，可改用离线命令。
 
 ```sh
 node verification/dual-suite.mjs --offline
 ```
 
-复验脚本会新建无远端的临时 Git 仓库，检查重复诊断的一致性，按锁文件冻结安装并设置 `CI=true`。每次只注入一种错误，随后按原始字节恢复文件，再用 Chromium 验证生产构建。脚本接着应用补丁，确认第二遍没有改动，重复整轮实验。仓库中 `examples/` 下的样例会保留原始缺口。
+**在 `BEFORE` 和 `AFTER` 中各找一次 `apps/web/e2e/keyboard.spec.ts`。** `incomplete` 指工程检查的覆盖有缺口。脚本每次只放入一种错误，检查后先撤销，再构建和运行浏览器用例。
 
-| 键盘故障 | 修复前 | 修复后 | 撤销故障后 |
+| 第 1 步的提示 | 副本里做的实验 | `BEFORE` 原配置 | `AFTER` 补齐配置 |
 | --- | --- | --- | --- |
-| 给字符串变量赋数值 | 退出 0 | 非零，键盘文件报 `TS2322` | 退出 0 |
-| 将测试改成 `test.only`，分别运行单文件 ESLint 和根 lint | 退出 0 | 非零，同一文件报 `playwright/no-focused-test` | 退出 0 |
-| 对独占用例运行 Playwright `--list` | 退出 0 | 非零，`forbidOnly` 指向键盘用例 | 退出 0，列出一个用例 |
+| `typescript` | 在键盘测试里把数字赋给字符串变量 | `0  TS2322 missed as expected`，类型检查放过了错误 | `2  TS2322 rejected`，在目标文件报错 |
+| `eslint` | 留下 `test.only`，单独检查并运行根 lint | 两次都返回 0 | 两次都报 `playwright/no-focused-test` |
+| `forbidOnly` | 在 CI 模式下让 Playwright 列出带标记的测试 | 允许列出该用例 | `forbidOnly` 拒绝独占标记 |
 
-脚本还会复验闲置类型脚本、警告级规则、后续规则覆盖和不同 CI 调用，详见[预期结果](acceptance.zh-CN.md)。鼠标套件在修复前后都必须拦住所有故障。每轮结束时，两个 Chromium 用例都应通过，源文件哈希应与注入前一致。最终一行以 `PASS` 开头。无关错误、缺依赖、正常对照未选中用例或恢复失败都会令脚本失败。
+数字是命令退出码。`missed as expected` 表示复现了预先设计的漏检。`rejected` 表示工具拦住了同一个错误。只有命中目标文件和预期诊断才算成功，启动失败不算。
 
-## 4. 检查结果与排错
+## 4. 判断能否采用
+
+两轮的鼠标对照都应拦截故障。查找两条 `Chromium` 通过记录、`Restored` 和末行 `PASS`。这说明副本中的修复有效，撤销故障后两套交互正常。**原样例仍保留三项提示。** 重跑第 1 步可以确认。真实项目要把选定的改动合入自己的配置并复验，才能据此作出合并判断。
+
+更多对照见[验收示例](acceptance.zh-CN.md)。
 
 - 添加 `--keep` 可保留临时目录。进入该目录运行 `git diff` 查看三份配置差异，另读新生成的决定文件。临时仓库已暂存原始文件，检查完可自行清理保留的副本。默认情况下，运行失败也会清理临时目录。依赖和浏览器缓存会保留。
 - 离线缓存缺包或元数据时，需改用可访问包源的环境。缺少 Chromium 时使用 `--install-browser`。复验需要空闲的本地回环端口，不复用其他服务。
@@ -89,7 +153,7 @@ node skills/engineering-standards/scripts/inspect.mjs examples/existing-nx --sum
 
 `runtimeDependencies` 列出应用 `src/` 下常见字面量导入的来源文件和自身清单缺口，包含 Vue 脚本块。类型导入和测试文件不计入运行依赖。自定义别名、非标准目录及计算所得包名需另查。`evidence.knowledge` 只读取已有绑定。在 Git 根目录还会与 HEAD 比较。没有远端时保留既有身份。标识不完整、与 HEAD 冲突或现行规范记录互相冲突时，样例接入停止并保留原件。
 
-使用上文的 Node、pnpm、Git 和 Chromium 环境，运行以下命令。首次需要下载浏览器时添加 `--install-browser`。已缓存依赖及元数据时可以添加 `--offline`。
+使用第 3 步的 Node、pnpm、Git 和 Chromium 环境，运行以下命令。首次需要下载浏览器时添加 `--install-browser`。已缓存依赖及元数据时可以添加 `--offline`。
 
 ```sh
 node verification/existing.mjs
@@ -105,15 +169,17 @@ node verification/existing.mjs
 node --test verification/dual-suite.test.mjs verification/existing.test.mjs
 ```
 
-## 6. 从安装包验收新工程
+<a id="new-project"></a>
 
-另需 Python 3.10+，沿用第 3 步的浏览器。脚本在临时目录试装两套 Skill，验收三种新工程，每种布局各输出一次 `PASS`。
+## 6. 预览新工程或验收三种布局
+
+先切换到 Plumbline 源码根目录。另需 Python 3.10+，完整验收沿用第 3 步的浏览器和 pnpm。脚本在临时目录试装两套 Skill，验收三种新工程，每种布局各输出一次 `PASS`。
 
 ```sh
 node verification/new-projects.mjs
 ```
 
-要保留自己的新工程，先按[分发指南](distribution.zh-CN.md)试装，在仓库旁选择一个新目录。核对预览后再执行第二条命令。其他两种布局可将 `single` 替换为 `workspace` 或 `nx`。
+要保留自己的新工程，先按[分发指南](distribution.zh-CN.md)试装，在仓库旁选择一个不存在或空的目录，已有项目请用前面的接入步骤。核对预览后再执行第二条命令。其他两种布局可将 `single` 替换为 `workspace` 或 `nx`。
 
 ```sh
 node .trial/skills/engineering-standards/scripts/scaffold.mjs ../reader --layout single --name reader --dry-run

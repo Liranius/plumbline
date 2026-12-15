@@ -2,7 +2,7 @@
 
 [English](release-candidate.md) · [适用范围](scope.zh-CN.md) · [验收示例](acceptance.zh-CN.md) · [分发与恢复](distribution.zh-CN.md)
 
-2026-12-14 本地候选。产品版本和发布渠道尚未确定。源码应保留校验器、两份审定快照、样例、指南及[许可清单](../THIRD_PARTY_NOTICES.md)。单独的 Skill 安装包包含 69 个文件和一份清单。Skill 版本 1.1.2 与规范修订 v1.18 分别标识对应组件。
+2026-12-15 · 首版候选。产品版本和发布渠道尚未确定。源码应保留校验器、两份审定快照、样例、指南及[许可清单](../THIRD_PARTY_NOTICES.md)。单独的 Skill 安装包包含 69 个文件和一份清单。Skill 版本 1.1.2 与规范修订 v1.18 分别标识对应组件。
 
 **plumbline-skills-1.1.2.zip** · SHA-256 `d2cf33db32c563835ae262ce96462bb7d27104636dd1f0ae9448a5056ad90fed`
 
@@ -26,6 +26,12 @@ git status --porcelain
 ```
 
 已有 pnpm 元数据、依赖包和 Chromium 时，可按[验收示例](acceptance.zh-CN.md)切换为离线命令。[工作流](../.github/workflows/engineering-standards.yml)在两个平台上检查快照、打包并运行测试，手动触发时再跑三条浏览器复验命令。
+
+## 验收依据与维护入口
+
+已公开的 `1c253db` 通过[常规 CI](https://github.com/Liranius/plumbline/actions/runs/49254593502)和[手动浏览器验收](https://github.com/Liranius/plumbline/actions/runs/49254624116)。两个平台各通过 30 项 Python 和 28 项 Node 测试。手动验收在 [Windows](https://github.com/Liranius/plumbline/actions/runs/49254624116/job/151533097623) 和 [Ubuntu 24.04](https://github.com/Liranius/plumbline/actions/runs/49254624116/job/151533097569) 上都完成双套件、三种存量工程和三种新工程的复验，存量第二遍均为零改动，检出保持干净，ZIP 摘要与上方一致。此记录仅对应该提交。新版指南新增了从相邻仓库运行检查的测试，发布时需核对拟发布提交的两次运行。
+
+本仓库是已迁入的[规范](../standards/README.md)、[条款映射](standards-map.md)、[两套 Skill 与模板](../skills/)、[打包工具](../scripts/bundle/)和[验收脚本](../verification/)的维护入口。只在这里维护这些公开实现，历史实验保留各自的版本引用。参考工程独立维护。首次使用指南、验证器和内置样例随源码分发。
 
 ## 发布前复核
 
@@ -59,7 +65,7 @@ git status --porcelain
 
 ## 发布前待确认
 
-- 独立 Agent 已在 `4ad967c` 上以零额外提示走通首个样例，指南已补充 `problems` 和 `ESLint —` 的含义。仍需请未参与开发的真人只读快速开始，记录能否指出缺口、解释原因和完成复验，以及遇到的困难和提示次数。
+- **新版指南的真人独立操作待验。** 旧版曾在协助下完成，分步阅读案例也不能代替独立操作。给未参与开发、没看过答案的开发者同批源码和[快速开始](quickstart.zh-CN.md#walkthrough)。只按指南操作，记录能否选出入口、解释风险、复现修复和判断原样例状态。保留首次卡点和提示次数。
 - 决定产品版本、标签、正式地址和发布渠道。从选定提交重新生成源码归档与校验清单。核对固定引用和署名地址是否对外可读，复核新增材料的许可，确定源码、ZIP 与摘要的可信分发方式。
 - 针对拟发布提交，在托管 Windows 和 Ubuntu 24.04 上运行工作流及手动浏览器验收。另验无缓存下载和拟采用的合并限制。本地 WSL 结果只覆盖 Ubuntu 22.04。
-- 确认可选集成的对外承诺。Linux 真实服务读回、宿主信任与自动发现、自动收录和长期召回尚未验证。决定何时切换正式维护入口，单独保留研究历史。
+- 确认可选集成的对外承诺。Linux 真实服务读回、宿主信任与自动发现、自动收录和长期召回尚未验证。知识来源变动只触发复核候选，实际决定由维护者确认。

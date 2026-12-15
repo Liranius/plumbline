@@ -2,11 +2,11 @@
 
 2026-12-14 · 首版候选 · [素材迁移清单](migration-inventory.md) · [迁移前复验](verification-baseline.md)
 
-第一阶段已提供[中文快速开始](../quickstart.zh-CN.md)和[英文快速开始](../quickstart.md)。双套件示例与复验脚本可独立运行。独立 Agent 已在 `4ad967c` 上完成首次走查，真人走查待开展。
+第一阶段已提供[中文快速开始](../quickstart.zh-CN.md)和[英文快速开始](../quickstart.md)。双套件示例与复验脚本可独立运行。独立 Agent 已在 `4ad967c` 上完成首次走查，旧版真人走查需要额外协助。新版独立操作待验，当前状态见[首版候选](../release-candidate.zh-CN.md)。
 
 第二阶段已加入[三种存量布局的重复接入回归](../quickstart.zh-CN.md#existing-projects)。独立 Nx 目标分别核对静态调用与实际项目图。自动修复限于内置样例。
 
-第三阶段已完成[条款映射](../standards-map.md)与[两套 Skill 的分发流程](../distribution.zh-CN.md)。本地验收包括临时安装、重复安装、备份恢复、失败回滚和三种布局离线生成。托管 CI 需远端另验。
+第三阶段已完成[条款映射](../standards-map.md)与[两套 Skill 的分发流程](../distribution.zh-CN.md)。本地验收包括临时安装、重复安装、备份恢复、失败回滚和三种布局离线生成。`1c253db` 已通过双平台托管验收，后续提交单独核对。
 
 第四阶段已加入[新建工程与知识延续验收](../new-projects.zh-CN.md)。从已校验的安装包生成三种布局。分开运行工程检查、同树历史改写、真实知识服务与独立会话读回。
 

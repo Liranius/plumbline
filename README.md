@@ -2,54 +2,50 @@
 
 [简体中文](README.zh-CN.md) · [Quick start](docs/quickstart.md) · [Scope](docs/scope.md) · [Acceptance examples](docs/acceptance.md) · [First release candidate](docs/release-candidate.md)
 
-Plumbline helps developers and coding agents check which tests their engineering rules actually cover. The first example is a Vue counter with two green Chromium suites. One suite can still admit a type error and a focused test.
+**Plumbline helps developers and AI coding agents agree on what counts as done and verify that the project enforces those decisions.** It is for independent developers, engineers reviewing changes and small teams. Start with an existing codebase or use the same standards to set up a new one.
 
-Use it on Vue 3, Vite and TypeScript projects in a single package, a pnpm workspace or Nx. The [candidate checklist](docs/release-candidate.md) separates results from outstanding release decisions. The Skills version (1.1.2) and standards revision (v1.18) have their own numbering.
+A Vue app can build because it picks up dependencies declared only at the workspace root. An agent can add a new test suite outside the reach of existing checks. Find out what the project already covers, choose what to change, verify the result and leave the reasoning for the next maintainer.
 
-## Try the read-only inspection
+The first release targets Vue 3, Vite, TypeScript and pnpm in single packages, workspaces and Nx. In mixed repositories it covers repository governance and the Vue applications. See [scope and limits](docs/scope.md).
 
-Open a trusted source checkout with Git and Node.js 24.21.0. Run this at its root.
+## Start with your own project
+
+If your coding assistant has loaded [engineering-standards](skills/engineering-standards/SKILL.md), open **your project** and ask it to do the following.
+
+> Use engineering-standards for a read-only review of this project. Prioritize risks to delivery, cite the files and tell me what remains unverified. Propose the smallest changes. Do not install dependencies, run project scripts or edit files.
+
+You can also [inspect your repository directly](docs/quickstart.md#your-project) or [install both Skills](docs/distribution.md). Request a review explicitly. Once you adopt checks, your scripts and CI determine when they run. Installing a Skill alone does not schedule a review on every merge.
+
+## Choose a task
+
+| Task | Start here | Outcome |
+| --- | --- | --- |
+| Agree on delivery requirements | [Standards](standards/README.md) · [Clause map](docs/standards-map.md) | Check requirements, applicability and acceptance criteria for the repository, apps and toolchain |
+| Ask an agent to update an existing project | [Adoption and verification](docs/quickstart.md#adopt) · [Existing projects](docs/quickstart.md#existing-projects) | Merge selected changes, preserve working conventions and check that the same fault is caught |
+| Leave evidence for the next session | [basic-memory-setup](skills/basic-memory-setup/SKILL.md) · [Project knowledge](docs/quickstart.md#knowledge) | Bind the repository, record decisions and sources, and identify decisions to revisit when files change |
+| Start in an empty directory | [Templates](skills/engineering-standards/assets/) · [Preview and generate](docs/quickstart.md#new-project) | Create and verify a single package, pnpm workspace or Nx project |
+| Compare working implementations | [Vue single package](https://github.com/Liranius/vue-baseline/tree/b8564ebb949a4412e67cba5e643eb52c16c452e8) · [Nx workspace](https://github.com/Liranius/vue-nest-baseline/tree/e5d536e914efb2abe10fd72bb307f8bae3060eaf) | Compare scripts, configuration and boundaries in pinned, independently maintained projects |
+| Reproduce the results | [Acceptance examples](docs/acceptance.md) · [Generated projects](docs/new-projects.md) | Compare successful runs with deliberate failures and recovery |
+
+## Try a sample
+
+Use Git and Node.js 24.21.0 at the **Plumbline source root**, where you can see `skills/`, `examples/` and `verification/` together. Read-only inspection requires no dependency installation.
 
 ```sh
 node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summary en
 ```
 
-Find `apps/web/e2e/playwright.config.ts` and its review list `typescript, eslint, forbidOnly`. Ignore the auxiliary documentation example. Inspection needs no package installation. The [walkthrough](docs/quickstart.md) demonstrates each gap, applies a [small repair](verification/cover-keyboard.patch) in a temporary copy and verifies both suites against a production build.
-
-With pnpm 12.4.2, network access and Chromium system libraries, reproduce all three failures and their recovery.
+Would you merge the new keyboard tests? Find `typescript, eslint, forbidOnly` under `test:keyboard` and use the [walkthrough](docs/quickstart.md#walkthrough) to assess the risk. With pnpm 12.4.2, network access and Chromium system libraries, verify the repair.
 
 ```sh
 node verification/dual-suite.mjs --install-browser
 ```
 
-The last line should start with `PASS`. [Compare the actual diagnostics](docs/acceptance.md) before applying any changes in your own project.
+The experiment changes only a disposable copy. A final `PASS` confirms that the verifier reproduced the gap, caught the same faults after repair and restored the test files. The original sample retains the gap.
 
-## Existing applications
+## Maintenance and distribution
 
-Compare the [single package](examples/existing-single/) and the [Nx workspace](examples/existing-nx/). The [existing project walkthrough](docs/quickstart.md#existing-projects) checks an independent Nx target, undeclared application imports and repository identity. It runs adoption twice in each of the three layouts and checks for changes to files, the Git index, status and HEAD.
-
-## Scope
-
-- The [example](examples/dual-suite/) uses Vue 3, Vite, TypeScript and a pnpm workspace. Its incomplete coverage is intentional.
-- The inspector reads files and Git metadata. It follows explicit Nx targets and flags uncertain plugin or dynamic configuration for review.
-- The [fault checks](verification/dual-suite.mjs) and [adoption checks](verification/existing.mjs) run in temporary copies of the bundled scenarios. Neither accepts a user project as its target.
-
-## Install the Skills
-
-Read the [standards](standards/README.md) and [clause map](docs/standards-map.md) in Chinese. The [distribution guide](docs/distribution.md) covers verification, a trial installation, repeat installs, backups and restoration. Use Python 3.10+ (`python3` on Ubuntu) and a new trial directory.
-
-```sh
-python -B -X utf8 scripts/bundle/bundle.py check
-python -B -X utf8 scripts/bundle/bundle.py build
-python -B -X utf8 scripts/bundle/bundle.py verify
-python -B -X utf8 scripts/bundle/bundle.py install --dest .trial/skills
-```
-
-Keep [engineering-standards](skills/engineering-standards/SKILL.md) and [basic-memory-setup](skills/basic-memory-setup/SKILL.md) together. The inspector runs without installation. The knowledge runtime is installed separately.
-
-## Verify generated applications
-
-[Exercise all three layouts](docs/new-projects.md) from the installed ZIP. Clean clones test frozen installation, failure handling, commit hooks and production browser behavior. Live knowledge services and fresh read-only Codex sessions are opt-in.
+This repository maintains the public standards, Skills, tools, templates and acceptance materials. The reference projects have their own repositories. Source includes samples and verifiers. The Skills ZIP contains the two Skills and a manifest. See [packaging, backups and restoration](docs/distribution.md) and the [candidate checklist](docs/release-candidate.md). The Skills (1.1.2), standards (v1.18) and product releases have separate versions. The standards, Skill instructions and generated guides are primarily in Chinese.
 
 ## Licenses
 

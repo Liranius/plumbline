@@ -2,7 +2,9 @@
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
+import tempfile
 import unittest
 
 import bundle
@@ -36,6 +38,31 @@ class GuideTests(unittest.TestCase):
                 lines = '\n'.join(blocks(guide(page, lang), 'sh')).splitlines()
                 self.assertEqual([line for line in lines if line.startswith(f'node {INSPECT} ')],
                                  commands[:1] if page == 'README' else commands)
+
+    def test_project_and_sample_commands_start_in_different_directories(self):
+        # A reader may open a terminal in the app, not in the Plumbline checkout.
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'plumbline'
+            app = Path(tmp) / 'reader app'
+            scripts = Path(INSPECT).parent
+            shutil.copytree(bundle.ROOT / scripts, source / scripts)
+            shutil.copytree(bundle.ROOT / 'examples' / 'existing-single', app,
+                            ignore=shutil.ignore_patterns('node_modules', 'dist', '.git'))
+            probe = f"require('node:fs').existsSync('{INSPECT}')"
+            for cwd, expected in [(source, 'true'), (app, 'false')]:
+                self.assertEqual(subprocess.check_output(
+                    ['node', '-p', probe], cwd=cwd, encoding='utf-8', timeout=30).strip(), expected)
+            script = '../plumbline/' + INSPECT
+            for lang in ('en', 'zh'):
+                with self.subTest(lang=lang):
+                    commands = blocks(guide('docs/quickstart', lang), 'sh')
+                    self.assertIn(f'node -p "{probe}"', commands)
+                    self.assertIn(f'node "{script}" . --summary {lang}', commands)
+                    output = subprocess.check_output(
+                        ['node', script, '.', '--summary', lang],
+                        cwd=app, encoding='utf-8', timeout=30)
+                    self.assertIn('sample-org/notes', output)
+                    self.assertIn('vue', output)
 
     def test_published_excerpts_match_actual_summaries(self):
         # Run fixed arguments only. Never execute arbitrary Markdown.

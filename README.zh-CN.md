@@ -2,54 +2,50 @@
 
 [English](README.md) · [快速开始](docs/quickstart.zh-CN.md) · [适用范围](docs/scope.zh-CN.md) · [验收示例](docs/acceptance.zh-CN.md) · [首版候选](docs/release-candidate.zh-CN.md)
 
-Plumbline 帮助开发者和编程助手确认工程检查到底覆盖了哪些测试。第一个样例是一个 Vue 计数器。两套 Chromium 测试都能通过，其中一套仍会放过类型错误和独占用例。
+**Plumbline 帮助开发者和 AI 编程助手约定项目怎样才算交付，并用实际检查验证这些约定。** 面向独立开发者、负责代码审查的工程师和小团队负责人。可以从接手一个已有项目开始，也可以用同一套规范新建工程。
 
-适用于 Vue 3、Vite、TypeScript 的单包、pnpm 工作区和 Nx 工程。[候选清单](docs/release-candidate.zh-CN.md)区分验收结果和发布前待定事项。Skill 版本 1.1.2 与规范修订 v1.18 分别编号。
+比如接手一个能构建的 Vue 工作区时，应用用到的依赖可能只声明在仓库根目录。AI 也可能新增了一组测试，原有检查却没有覆盖新目录。先查清哪些要求已经落实，再选择要补的部分，验证改动并把理由留给下一位维护者。
 
-## 试用只读诊断
+首版支持 Vue 3、Vite、TypeScript 和 pnpm 的单包、工作区及 Nx 工程。混合仓库关注仓库治理和 Vue 部分。[查看适用范围与限制](docs/scope.zh-CN.md)。
 
-准备 Node.js 24.21.0 和 Git，在可信的 Plumbline 源码检出根目录运行下面的命令。
+## 从自己的项目开始
+
+如果编程助手已经加载 [engineering-standards](skills/engineering-standards/SKILL.md)，在**目标项目**里发送这段话。
+
+> 请用 engineering-standards 对当前项目做只读工程检查。先列出最影响交付的风险、文件依据和还没验证的部分，建议最小改动。不要安装依赖、运行项目脚本或修改文件。
+
+还没有安装 Skill 时，可以[直接检查自己的仓库](docs/quickstart.zh-CN.md#your-project)，也可以先[安装两套 Skill](docs/distribution.zh-CN.md)。工程诊断需要明确发起。接入后，项目按自己的脚本和 CI 配置执行检查。助手不会仅因安装了 Skill 就在每次合并前自动复查。
+
+## 按任务选择入口
+
+| 我想做什么 | 从哪里开始 | 能得到什么 |
+| --- | --- | --- |
+| 确定团队的交付要求 | [工程规范](standards/README.md) · [条款映射](docs/standards-map.md) | 查看仓库、应用和工具链要求，区分必选项、适用条件与验收方法 |
+| 让 AI 整改已有项目 | [接入与验收](docs/quickstart.zh-CN.md#adopt) · [存量样例](docs/quickstart.zh-CN.md#existing-projects) | 按选定范围合并配置，保留现有约定，复验同一错误能否被拦截 |
+| 为下次接手留下依据 | [basic-memory-setup](skills/basic-memory-setup/SKILL.md) · [项目知识](docs/quickstart.zh-CN.md#knowledge) | 绑定仓库、记录决定与来源，来源变化时列出待复核项 |
+| 从空目录开始 | [模板](skills/engineering-standards/assets/) · [生成与预览](docs/quickstart.zh-CN.md#new-project) | 选择单包、pnpm 工作区或 Nx，生成工程并验收 |
+| 对照完整实现 | [Vue 单包](https://github.com/Liranius/vue-baseline/tree/b8564ebb949a4412e67cba5e643eb52c16c452e8) · [Nx 工作区](https://github.com/Liranius/vue-nest-baseline/tree/e5d536e914efb2abe10fd72bb307f8bae3060eaf) | 查看独立维护的固定版本，比较脚本、配置和工程边界 |
+| 核实工具的结论 | [验收示例](docs/acceptance.zh-CN.md) · [新建工程验收](docs/new-projects.zh-CN.md) | 对照通过、预期失败和恢复后的证据 |
+
+## 用样例试一次
+
+准备 Git 和 Node.js 24.21.0，在 **Plumbline 源码根目录**运行。这里应同时看到 `skills/`、`examples/` 和 `verification/`。只读检查无需安装依赖。
 
 ```sh
 node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summary zh
 ```
 
-找到 `apps/web/e2e/playwright.config.ts`，核对其提示 `typescript, eslint, forbidOnly`。可以跳过辅助文档示例。诊断无需安装项目依赖。[快速开始](docs/quickstart.zh-CN.md)会引导你复现漏检，在临时副本中应用[最小修复](verification/cover-keyboard.patch)，再用两套测试验证生产构建。
-
-准备 pnpm 12.4.2、网络连接和 Chromium 系统库后，即可复现三项漏检并验证修复效果。
+试着判断能否放心合并新加的键盘测试。找到 `test:keyboard` 的 `typescript, eslint, forbidOnly` 三项提示，按[快速开始](docs/quickstart.zh-CN.md#walkthrough)核对风险。在准备好 pnpm 12.4.2、网络和 Chromium 系统库后，可以进一步验证修复。
 
 ```sh
 node verification/dual-suite.mjs --install-browser
 ```
 
-最后一行应以 `PASS` 开头。请先[对照诊断和恢复结果](docs/acceptance.zh-CN.md)，再决定如何改动自己的项目。
+实验只改临时副本。末行 `PASS` 表示按预期复现了漏检、拦截和恢复。原样例仍保留缺口。
 
-## 存量工程接入
+## 维护与分发
 
-对照 [Vue 单包](examples/existing-single/)和 [Nx 工作区](examples/existing-nx/)。[存量工程快速开始](docs/quickstart.zh-CN.md#existing-projects)展示如何核对独立 Nx 目标、应用漏声明的依赖和既有知识标识。三种布局各执行两遍接入，比较文件、Git 索引、工作区状态及 HEAD。
-
-## 适用范围
-
-- [样例](examples/dual-suite/)使用 Vue 3、Vite、TypeScript 和 pnpm workspace，有意保留检查缺口。
-- 诊断读取文件和 Git 元数据，能追踪显式 Nx 目标。插件推断和动态配置仍需人工复核。
-- [故障复验](verification/dual-suite.mjs)和[存量接入复验](verification/existing.mjs)只在内置样例的临时副本中执行，不接受外部项目路径。
-
-## 安装两套 Skill
-
-查阅[工程规范](standards/README.md)和[条款映射](docs/standards-map.md)。[分发指南](docs/distribution.zh-CN.md)说明怎样校验、试装、备份与恢复。使用 Python 3.10+（Ubuntu 上使用 `python3`），在仓库根目录选择新的试装目录。
-
-```sh
-python -B -X utf8 scripts/bundle/bundle.py check
-python -B -X utf8 scripts/bundle/bundle.py build
-python -B -X utf8 scripts/bundle/bundle.py verify
-python -B -X utf8 scripts/bundle/bundle.py install --dest .trial/skills
-```
-
-[工程接入](skills/engineering-standards/SKILL.md)与[知识接入](skills/basic-memory-setup/SKILL.md)两个目录应保持同级。只读诊断无需安装 Skill，知识运行时另行安装。
-
-## 从安装包新建工程
-
-[三种布局验收](docs/new-projects.zh-CN.md)从 ZIP 生成单包、pnpm 工作区与 Nx 工程。在独立克隆中验证冻结安装、故障拦截、提交治理和生产冒烟。知识服务与只读 Codex 新会话可单独启用。
+本仓库维护公开规范、配套 Skill、工具、模板和验收材料。参考工程各自维护。源码含样例和验证脚本，Skill ZIP 只含两套 Skill 及清单。见[打包、备份与恢复](docs/distribution.zh-CN.md)及[首版候选清单](docs/release-candidate.zh-CN.md)。Skill 1.1.2、规范 v1.18 和产品发行版分别编号。
 
 ## 许可
 

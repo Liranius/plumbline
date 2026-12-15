@@ -2,7 +2,7 @@
 
 [简体中文](release-candidate.zh-CN.md) · [Scope](scope.md) · [Acceptance examples](acceptance.md) · [Distribution](distribution.md)
 
-Local candidate, 2026-12-14. No product version or publication channel has been assigned. Keep the source with its verifier, two reviewed JSON snapshots, examples, guides and [license inventory](../THIRD_PARTY_NOTICES.md). The separate Skills archive contains 69 files plus the manifest. Skill version 1.1.2 and standards revision v1.18 identify different components.
+First release candidate, 2026-12-15. No product version or publication channel has been assigned. Keep the source with its verifier, two reviewed JSON snapshots, examples, guides and [license inventory](../THIRD_PARTY_NOTICES.md). The separate Skills archive contains 69 files plus the manifest. Skill version 1.1.2 and standards revision v1.18 identify different components.
 
 **plumbline-skills-1.1.2.zip** · SHA-256 `d2cf33db32c563835ae262ce96462bb7d27104636dd1f0ae9448a5056ad90fed`
 
@@ -26,6 +26,12 @@ git status --porcelain
 ```
 
 With populated pnpm metadata, packages and Chromium, use the [offline variants](acceptance.md). The [workflow](../.github/workflows/engineering-standards.yml) checks snapshots, packaging and tests on both runners. Manual dispatch adds all three browser commands.
+
+## Evidence and maintenance
+
+Commit `1c253db` passed the [regular workflow](https://github.com/Liranius/plumbline/actions/runs/49254593502) and [manual browser checks](https://github.com/Liranius/plumbline/actions/runs/49254624116). Each platform passed 30 Python and 28 Node tests. The manual runs on [Windows](https://github.com/Liranius/plumbline/actions/runs/49254624116/job/151533097623) and [Ubuntu 24.04](https://github.com/Liranius/plumbline/actions/runs/49254624116/job/151533097569) also verified both suites, three existing layouts and three generated layouts. Every second adoption made zero changes, the checkouts stayed clean and the ZIP matched the checksum above. These results apply only to that commit. The revised guides add a test for inspection from a sibling repository. Check both runs for the actual release commit.
+
+Maintain the public [standards](../standards/README.md), [clause map](standards-map.md), [Skills and templates](../skills/), [packaging tools](../scripts/bundle/) and [verifiers](../verification/) in this repository. Historical experiments reference their original versions. The reference projects remain independently maintained. Source distributions include the user guides, verifiers and examples.
 
 ## Pre-release checks
 
@@ -59,7 +65,7 @@ The [license tests](../scripts/bundle/test_bundle.py) cover MIT copies, CC BY 4.
 
 ## Before publication
 
-- An independent agent completed the first example on `4ad967c` with no extra hints. The guide now explains `problems` and `ESLint —`. Ask a developer who did not build Plumbline to use only the quick start. Record which gaps they identified, their reasoning, whether they reproduced the repair and any prompts needed.
+- **Independent use of the revised guide is pending.** An earlier walkthrough needed help. Reading a guided case does not establish independent use. Give a developer who did not build Plumbline or see the answers the matching source and [quick start](quickstart.md#walkthrough). With only the guide, can they identify the entry point, explain the risk, reproduce the repair and determine the original sample's state? Record the first obstacle and any prompts.
 - Choose the product version, tag, canonical URL and channel. Rebuild the source archive and checksums from the selected commit. Confirm public access to the pinned references and the attribution URL. Review notices for any added materials. Decide how to authenticate the source, ZIP and checksums.
 - Run the hosted Windows and Ubuntu 24.04 workflow against the selected commit, including manual browser checks. Verify cold downloads and any required merge restrictions independently. Local WSL results cover Ubuntu 22.04 only.
-- Confirm the claims to make about optional live integrations. Linux live discovery, host trust, automatic capture and long-term recall are unverified. Decide when to switch maintenance to the released source and retain the research history separately.
+- Confirm the claims to make about optional live integrations. Linux live discovery, host trust, automatic capture and long-term recall are unverified. Source changes flag decisions for review. Maintainers determine whether they still apply.

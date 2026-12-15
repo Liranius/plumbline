@@ -1,62 +1,126 @@
-# Find a missed Playwright suite
+# Quick start · Taking over an existing project
 
 [简体中文](quickstart.zh-CN.md) · [Plumbline](../README.md) · [Scope](scope.md) · [Acceptance examples](acceptance.md)
 
-Both browser suites can pass while the keyboard tests escape three checks. Start at the Plumbline checkout root. Steps 1 and 2 need no install. Stop after step 2 for a read-only review.
+Pick one path. You need Git and Node.js 24.21.0. Read-only inspection needs no project dependencies.
 
-Use a trusted source checkout containing `examples/`, `skills/` and `verification/`. The standalone Skills ZIP omits the examples and verifiers. Extract the matching source archive or run `git clone --no-local . ../plumbline-trial` in an existing checkout and open the new directory. Git clones include only committed changes.
+- **Review your project** → [Ask an agent or run the inspector](#your-project) to decide what to change.
+- **Try a complete example first** → [Review a proposed merge](#walkthrough) using a trusted copy of the Plumbline source. The standalone Skills ZIP omits the examples.
+- **Other tasks** → [Adopt selected changes](#adopt), [record decisions](#knowledge), [compare existing layouts](#existing-projects) or [generate a project](#new-project).
 
-## 1. Inspect before installing
+**Get the source.** Skip this if you already have trusted source or use only the installed Skills. Otherwise run this in the **parent directory of your project**, then open the directory for your chosen path.
 
-Use Node.js 24.21.0 and Git. No agent, Python environment or external checkout is needed.
+```sh
+git clone https://github.com/Liranius/plumbline.git
+```
+
+<a id="your-project"></a>
+
+## Start inside your repository
+
+**With an agent.** Open your project and check that your assistant can find `engineering-standards`. If needed, follow the [distribution guide](distribution.md) to verify and install both Skills under the directory your assistant actually reads. The `.trial/skills` directory is for local trials. You can also skip installation and use the command below.
+
+> Use engineering-standards for a read-only review. Check whether each app declares the dependencies it uses, whether delivery checks cover the active test suites and whether project decisions conflict. Rank the findings by impact. Cite files, suggest minimal changes and identify what remains unverified. Do not install dependencies, run project scripts or edit files.
+
+**From a terminal.** Suppose your project and `plumbline` share a parent directory. Stay at **your project root**. The quoted path points to Plumbline and `.` selects the current project for inspection. For a different layout, replace the quoted path with the absolute path to the script.
+
+```sh
+node "../plumbline/skills/engineering-standards/scripts/inspect.mjs" . --summary en
+```
+
+The inspector reads files and Git metadata in scope without loading project configuration code. Exit `0` means the inspection completed. Read each `Review` list and trace the calls before drawing conclusions. For example, an app may build with dependencies available at the workspace root. Compare its direct imports with its own `package.json`.
+
+Omit `--summary en` for JSON. Check `runtimeDependencies` for application imports, `e2eSuites[].review` and `unmatchedE2E` for test coverage clues and `evidence.records` for earlier decisions. An empty `problems` array means no read or parse issues were recorded. Review local paths and Git data before sharing.
+
+<a id="adopt"></a>
+
+### Choose one change and ask for evidence
+
+Use the [clause map](standards-map.md) to identify applicable requirements. Agree on the scope with your assistant. For example, if the application lacks dependency declarations, follow up with this request.
+
+> Only add missing runtime dependencies that the web app imports directly. Reuse verified versions and update the lockfile. Preserve workspace boundaries, knowledge identity and unrelated changes. Check a clean install and the app build. Report the diff, checks you could not run and whether repeating the change makes further edits.
+
+You or the agent merge changes and review the project commands. [verify.mjs](../skills/engineering-standards/scripts/verify.mjs) executes the named pnpm scripts. If you have installed dependencies and confirmed that this project has trusted `type-check` and `build` scripts, run the following from the same project root. A missing script is reported as `未运行` (not run).
+
+```sh
+node "../plumbline/skills/engineering-standards/scripts/verify.mjs" . type-check build
+```
+
+Check critical business behavior separately. Your CI runs the checks you configure. Installing a Skill does not schedule reviews. Ask for another review when directories or entry points change. The experiments below accept only bundled samples and cannot target your project.
+
+<a id="knowledge"></a>
+
+### Leave evidence for the next session
+
+Record the decision, rationale, configuration paths and review triggers in the project's existing governance docs. For initial knowledge setup, ask for [basic-memory-setup](../skills/basic-memory-setup/SKILL.md).
+
+> Check the existing knowledge binding and authoritative documents. Preserve project identity. Propose a Basic Memory setup and identify runtime or trust settings I need to configure. Leave historical material in place.
+
+Once configured, use the project's own maintenance instructions. In a fresh session ask, “Find the decision in this repository, cite the configuration and identify changes that require another check.” [Generated projects](../skills/engineering-standards/assets/common/docs/project-knowledge.md.tpl) support `pnpm knowledge:check --all` to list review candidates. Maintainers decide whether an earlier conclusion still holds. [Live services and fresh-session retrieval](new-projects.md) have separate checks.
+
+<a id="walkthrough"></a>
+
+## Review a proposed merge using the sample
+
+A contributor added keyboard tests in a new directory. Clicks and keyboard interactions both pass. Before merging, check whether the existing safeguards catch mistakes in the new directory. For instance, leaving `test.only` after debugging can skip other tests in the suite. This small example has one test per suite and checks whether that marker is rejected.
+
+**Switch to the Plumbline source root now.** Open the folder that contains `examples/`, `skills/` and `verification/` together. Open a terminal there and check the path.
+
+```sh
+node -p "require('node:fs').existsSync('skills/engineering-standards/scripts/inspect.mjs')"
+```
+
+Continue when you see `true`. If you see `false` or a missing `inspect.mjs` module, check the working directory and source contents. No tests have run yet. Run the remaining commands here.
+
+## 1. Identify the entry point to review
 
 ```sh
 node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summary en
 ```
 
-The inspector reads the directory you supply, even when it sits inside a larger Git repository. It writes to stdout without importing project configuration. Omit `--summary en` for JSON. The main fields are `e2eSuites`, `unmatchedE2E`, `evidence.records` and `problems`. The full report also contains local paths, Git metadata and broader governance hints. Review it before sharing.
+The report lists three `playwright.config.ts` files. The `project` label classifies a configuration. Check the script and [workflow call](../examples/dual-suite/.github/workflows/ci.yml) for evidence of use. Matching files and executed tests are different counts.
 
-Read `e2eSuites[].review` for gaps in each suite. An empty `problems` array means no reading or parsing problems were recorded. The keyboard suite still has three gaps. `ESLint —` means the inspector could not confirm a blocking Playwright rule. A general lint task may still scan the file.
+| Entry | How to read it |
+| --- | --- |
+| [Click](../examples/dual-suite/playwright.config.ts) · `test:e2e` | CI calls it. The root type check, dedicated lint rule and focus guard are present. Keep it as a control |
+| [Keyboard](../examples/dual-suite/apps/web/e2e/playwright.config.ts) · `test:keyboard` | CI calls it too, but the report lists `typescript, eslint, forbidOnly`. Start here |
+| [Documentation](../examples/dual-suite/docs/example/playwright.config.ts) | No script or workflow call. Leave this auxiliary example alone |
 
-| Suite | Evidence | What to check |
-| --- | --- | --- |
-| [Click](../examples/dual-suite/playwright.config.ts) | One file, `test:e2e`, root tsconfig, Playwright lint rule, `forbidOnly: true` | Keep this as the control |
-| [Keyboard](../examples/dual-suite/apps/web/e2e/playwright.config.ts) | One file, `test:keyboard`, `forbidOnly: false` | Look for `typescript, eslint, forbidOnly` |
-| [Documentation](../examples/dual-suite/docs/example/playwright.config.ts) | One file with no script or workflow call | Keep it auxiliary |
+## 2. Assess the risk and choose a change
 
-Both project commands appear in the [example workflow](../examples/dual-suite/.github/workflows/ci.yml). These are static references. The workflow belongs to the sample and does not run automatically from its nested location in Plumbline. File counts are not executed test counts.
+A dash (`—`) indicates missing evidence of coverage. The keyboard directory has a [local tsconfig](../examples/dual-suite/apps/web/e2e/tsconfig.json), but the [root type command](../examples/dual-suite/package.json) misses it. [ESLint](../examples/dual-suite/eslint.config.mjs) can parse the file while the dedicated focused-test rule matches only the root suite. The keyboard configuration also disables `forbidOnly`.
 
-## 2. Review the proposed change
+[Read the patch](../verification/cover-keyboard.patch). It includes the directory in the first two checks, rejects focused tests in CI and records the decision and its sources. The browser test count stays the same. Stop here for a read-only review. To verify the change, predict what each command should do with the same fault before and after repair.
 
-The [local tsconfig](../examples/dual-suite/apps/web/e2e/tsconfig.json) exists, but the [root type command](../examples/dual-suite/package.json) never selects it. The [ESLint configuration](../examples/dual-suite/eslint.config.mjs) parses TypeScript in both locations and applies the focused-test rule only under the root `e2e/`.
+## 3. Verify the change in a disposable copy
 
-Read the [repair patch](../verification/cover-keyboard.patch). It adds the keyboard files to the root type check and the dedicated lint rule, turns on `forbidOnly` in CI for the keyboard suite, and records the decision and its sources in `docs/engineering-governance.md`. You can stop here for read-only use.
-
-## 3. Prove the difference in a disposable copy
-
-Use pnpm 12.4.2. For the first run, allow package and browser downloads. On Linux, the host also needs Chromium's system libraries.
+Use pnpm 12.4.2 and allow initial dependency and browser downloads. Linux also needs Chromium system libraries. The verifier copies the sample and applies the patch for you.
 
 ```sh
 node verification/dual-suite.mjs --install-browser
 ```
 
-With the matching Chromium already installed, omit `--install-browser`. If the pnpm package store and registry metadata are also cached, use this offline alternative.
+Omit `--install-browser` if you already have the matching Chromium. If you also have the pnpm packages and registry metadata cached, use this offline alternative.
 
 ```sh
 node verification/dual-suite.mjs --offline
 ```
 
-The verifier creates a temporary Git repository without a remote, checks repeated inspection, installs from the frozen lockfile and sets `CI=true`. It injects one fault at a time, restores the original bytes, and runs Chromium against the production build. It then applies the patch, checks that a second application makes no edits, and repeats the experiment. The repository copy in `examples/` stays intentionally incomplete.
+**Find `apps/web/e2e/keyboard.spec.ts` under both `BEFORE` and `AFTER`.** The word `incomplete` describes a gap in coverage. The verifier inserts one fault at a time and removes it before building and running the browser tests.
 
-| Keyboard probe | Before repair | After repair | Restored |
+| Finding in step 1 | Experiment | `BEFORE` original | `AFTER` repaired |
 | --- | --- | --- | --- |
-| Assign a number to a string | Exit 0 | Nonzero, `TS2322` in the keyboard file | Exit 0 |
-| Use `test.only` with ESLint, directly and via root lint | Exit 0 | Nonzero, `playwright/no-focused-test` in that file | Exit 0 |
-| Run Playwright with `--list` on that focused test | Exit 0 | Nonzero, `forbidOnly` names the keyboard test | Exit 0, one test listed |
+| `typescript` | Assign a number to a string in the keyboard test | `0  TS2322 missed as expected`, the type check lets it through | `2  TS2322 rejected`, the error points to that file |
+| `eslint` | Leave `test.only` and run both direct and root lint | Both exit 0 | Both report `playwright/no-focused-test` |
+| `forbidOnly` | List focused tests in Playwright in CI mode | Lists the focused test | `forbidOnly` rejects the marker |
 
-The verifier also tries an unused type script, a warning, a later rule override and mixed CI calls. See the [expected results](acceptance.md). The click suite must reject all faults in both phases. Each phase must end with two passing Chromium tests and matching source hashes. The final line starts with `PASS`. An unrelated error, missing dependency, empty normal selection or failed recovery fails the run.
+The number is the command exit code. `missed as expected` means the experiment reproduced the original gap. `rejected` means the tool caught the same mistake. The verifier requires the expected file and diagnostic. Startup failures do not qualify.
 
-## 4. Inspect the result or troubleshoot
+## 4. Decide whether to adopt the repair
+
+The click control must reject the faults in both phases. Look for the two passing `Chromium` lines, `Restored` and a final `PASS`. These confirm the fix in the copy and both interactions after recovery. **The original sample still has three findings.** Repeat step 1 to check. For your own merge decision, apply the agreed changes to your own configuration and verify them there.
+
+See [acceptance examples](acceptance.md) for more controls.
 
 - Add `--keep` to retain the temporary directory. In that directory, run `git diff` for the three configuration changes and read the new decision file. The original files are staged in this disposable repository. Remove the retained copy when finished. Otherwise the script removes its temporary directory even after a failure. Package and browser caches persist.
 - A missing offline package or metadata entry requires a run with registry access. If Chromium is missing, use `--install-browser`. The verifier needs a free loopback port and does not reuse another server.
@@ -105,15 +169,17 @@ For dependency-free inspection and failure tests only, run
 node --test verification/dual-suite.test.mjs verification/existing.test.mjs
 ```
 
-## 6. Verify newly generated applications
+<a id="new-project"></a>
 
-Add Python 3.10+ and reuse the browser from step 3. The verifier installs both Skills in a temporary directory and checks three new projects. Expect one `PASS` per layout.
+## 6. Preview a new project or verify all three layouts
+
+Switch to the Plumbline source root. Add Python 3.10+ and use the pnpm and browser setup from step 3 for full verification. The verifier installs both Skills in a temporary directory and checks three new projects. Expect one `PASS` per layout.
 
 ```sh
 node verification/new-projects.mjs
 ```
 
-To keep a new project, follow the [trial installation](distribution.md) and choose a new directory next to the checkout. Review the preview before running the second command. Replace `single` with `workspace` or `nx` for the other layouts.
+To keep a new project, follow the [trial installation](distribution.md) and choose an empty or new directory next to the checkout. For existing projects follow the adoption steps above. Review the preview before running the second command. Replace `single` with `workspace` or `nx` for the other layouts.
 
 ```sh
 node .trial/skills/engineering-standards/scripts/scaffold.mjs ../reader --layout single --name reader --dry-run
