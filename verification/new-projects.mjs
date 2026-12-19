@@ -347,6 +347,38 @@ function nxChecks(root) {
   console.log('  Nx · uncached bundle, cache hit and invalidation passed');
 }
 
+// A misplaced scratch checkout must never double the test suite. Exercise the
+// actual installed Vitest matcher, including the legitimate nested app path.
+function testDiscovery(root, app) {
+  const scratch = join(root, '.validation');
+  assert(!existsSync(scratch));
+  const duplicate = join(scratch, 'clean', app, 'src/__tests__');
+  mkdirSync(duplicate, { recursive: true });
+  try {
+    writeFileSync(
+      join(duplicate, 'count.test.ts'),
+      "throw new Error('unexpected scratch suite');\n",
+    );
+    const list = command(root, 'pnpm', ['exec', 'vitest', 'list', '--filesOnly']).output;
+    assert(!list.includes('.validation/'), list);
+    for (const path of [
+      app + 'src/__tests__/count.test.ts',
+      'tests/knowledge.test.ts',
+      'tests/knowledge-review.test.ts',
+    ])
+      assert(list.includes(path), list);
+  } finally {
+    assert(
+      !lstatSync(scratch).isSymbolicLink() &&
+        dirname(realpathSync.native(scratch)) === realpathSync.native(root),
+    );
+    rmSync(scratch, { recursive: true });
+  }
+  console.log(
+    '  Vitest · application and knowledge tests included, nested validation copy excluded',
+  );
+}
+
 async function verify(parent, tools, layout, options) {
   console.log('Checking', layout);
   mkdirSync(parent);
@@ -362,6 +394,7 @@ async function verify(parent, tools, layout, options) {
   rejected(cold, ['pnpm knowledge:setup']);
   assert(!existsSync(join(isolated, 'runtime-0.24.1')));
   installChecks(root, app, offline);
+  testDiscovery(root, app);
   if (options['install-browser'])
     command(root, 'pnpm', ['exec', 'playwright', 'install', 'chromium']);
   inspectBuild(root, app, command(root, 'pnpm', ['run', 'check']).output);

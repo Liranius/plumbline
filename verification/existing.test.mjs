@@ -48,6 +48,60 @@ for (const layout of ['single', 'nx']) {
   );
 }
 
+for (const [layout, example] of Object.entries({
+  single: 'existing-single',
+  workspace: 'dual-suite',
+  nx: 'existing-nx',
+})) {
+  test(layout + ' builds the right application from every standalone browser entry', () =>
+    withFixture(resolve(import.meta.dirname, '../examples', example), false, (root) => {
+      const scripts = () => JSON.parse(read(root, 'package.json')).scripts;
+      const before = scripts();
+      const target = () => JSON.parse(read(root, 'apps/web-e2e/project.json')).targets.e2e;
+      const originalTarget = layout === 'nx' && target();
+      adaptExample(root, layout, inspectStable(root));
+      if (layout === 'nx') {
+        assert.equal(scripts()['test:e2e'], before['test:e2e']);
+        assert.deepEqual(target(), {
+          ...originalTarget,
+          dependsOn: [{ projects: ['@reader/web'], target: 'build' }],
+        });
+      } else {
+        const tasks = layout === 'workspace' ? ['test:e2e', 'test:keyboard'] : ['test:e2e'];
+        for (const task of tasks)
+          assert.equal(scripts()[task], 'pnpm run build && ' + before[task]);
+      }
+      const first = snapshot(root);
+      adaptExample(root, layout, inspectStable(root));
+      assert.deepEqual(snapshot(root), first);
+    }),
+  );
+}
+
+test('adding the web build preserves existing dependencies of a standalone Nx suite', () =>
+  fixture('nx', (root) => {
+    const path = 'apps/web-e2e/project.json';
+    const project = JSON.parse(read(root, path));
+    project.targets.e2e.dependsOn = ['prepare'];
+    put(root, path, project);
+    adaptExample(root, 'nx', inspectStable(root));
+    assert.deepEqual(JSON.parse(read(root, path)).targets.e2e.dependsOn, [
+      'prepare',
+      { projects: ['@reader/web'], target: 'build' },
+    ]);
+  }));
+
+test('the workspace adapter refuses an unknown runner before changing any suite', () =>
+  withFixture(resolve(import.meta.dirname, '../examples/dual-suite'), false, (root) => {
+    const pkg = JSON.parse(read(root, 'package.json'));
+    pkg.scripts['test:keyboard'] = 'custom-browser-runner';
+    put(root, 'package.json', pkg);
+    const before = snapshot(root);
+    const report = inspectStable(root);
+    assert.throws(() => adaptExample(root, 'workspace', report), /Review.*test:keyboard/);
+    assert.deepEqual(snapshot(root), before);
+  }));
+
 test('CI reaches a standalone Nx target without changing pnpm membership or claiming docs', () =>
   fixture('nx', (root) => {
     const report = inspectStable(root);

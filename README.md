@@ -1,53 +1,86 @@
 # Plumbline
 
-[简体中文](README.zh-CN.md) · [Quick start](docs/quickstart.md) · [Scope](docs/scope.md) · [Acceptance examples](docs/acceptance.md) · [First release candidate](docs/release-candidate.md)
+[简体中文](README.zh-CN.md) · [Quick start](docs/quickstart.md) · [Installation](docs/distribution.md#install) · [Scope](docs/scope.md)
 
-**Plumbline helps developers and AI coding agents agree on what counts as done and verify that the project enforces those decisions.** It is for independent developers, engineers reviewing changes and small teams. Start with an existing codebase or use the same standards to set up a new one.
+**Plumbline gives your AI coding assistant engineering standards it can apply directly.** Use `$engineering-standards` to improve safeguards in an existing project or start a Vue 3 project from scratch. Ask the assistant to explain what changed, what it verified and what risks remain.
 
-A Vue app can build because it picks up dependencies declared only at the workspace root. An agent can add a new test suite outside the reach of existing checks. Find out what the project already covers, choose what to change, verify the result and leave the reasoning for the next maintainer.
+Plumbline covers Vue 3, Vite, TypeScript and pnpm in single packages, workspaces and Nx. In mixed repositories it covers repository governance and Vue applications.
 
-The first release targets Vue 3, Vite, TypeScript and pnpm in single packages, workspaces and Nx. In mixed repositories it covers repository governance and the Vue applications. See [scope and limits](docs/scope.md).
+## Install Plumbline
 
-## Start with your own project
+Choose one route for your assistant. If you may have installed Plumbline before, [check for existing copies](docs/distribution.md#install). Both routes follow the default branch on GitHub, so the installed version can change.
 
-If your coding assistant has loaded [engineering-standards](skills/engineering-standards/SKILL.md), open **your project** and ask it to do the following.
+**In Codex**, send this request.
 
-> Use engineering-standards for a read-only review of this project. Prioritize risks to delivery, cite the files and tell me what remains unverified. Propose the smallest changes. Do not install dependencies, run project scripts or edit files.
+> Use `$skill-installer` to install `Liranius/plumbline` from GitHub. Check project and user Skill directories first. If either name exists, report paths and versions. Reuse only a single matching, unmodified pair from this source. Stop on any conflict. If neither exists, install `skills/engineering-standards` and `skills/basic-memory-setup` together at user scope from the same commit. Verify they share a parent directory. Leave the project unchanged.
 
-You can also [inspect your repository directly](docs/quickstart.md#your-project) or [install both Skills](docs/distribution.md). Request a review explicitly. Once you adopt checks, your scripts and CI determine when they run. Installing a Skill alone does not schedule a review on every merge.
+**For other supported assistants**, use the [Vercel Skills CLI](docs/distribution.md#vercel) in an interactive terminal. This example targets Claude Code. For another assistant, replace `claude-code` with [its agent ID](https://github.com/vercel-labs/skills/blob/v1.11.0/docs/agents.md) first. Cancel if prompted to overwrite.
 
-## Choose a task
+```sh
+npx skills@1.11.0 add Liranius/plumbline/skills --skill engineering-standards --skill basic-memory-setup -a claude-code -g --copy
+```
 
-| Task | Start here | Outcome |
+Both routes install the engineering Skill and its companion `basic-memory-setup`, which new projects need. For everyday use, invoke just the engineering Skill.
+
+## Use Plumbline
+
+Restart Codex or refresh your assistant’s Skill list. [Confirm discovery](docs/distribution.md#loaded), then send one of these requests. In Codex use `$engineering-standards`. In other assistants select the Skill by name.
+
+**Apply standards to an existing project**
+
+> Use `$engineering-standards` to apply engineering standards to this project. Preserve business logic and working configuration. Recommend the first change and explain how to verify it. Wait for me to confirm the scope before editing, then report the actual results.
+
+**Create a Vue 3 project**
+
+> Use `$engineering-standards` to create a single-package Vue 3 project in a new `reader` directory. Show a preview and wait for me to confirm the path and layout before generating files. Report the build and test results.
+
+<a id="comparison"></a>
+
+## What does Plumbline add to a direct AI request?
+
+We adapted a public Nx example into a synthetic project to simulate taking over a bookmarking app with a Vue frontend, an API and separate browser tests. Both copies had identical application code, configuration and seeded gaps.
+
+We asked the same model to improve reliability while preserving app behavior and working configuration. One request also specified Plumbline 1.1.4. Both projects built successfully and let us star an item with the mouse or keyboard.
+
+**What would catch a mistake in the next change?** We tried the same changes on copies of both deliveries.
+
+| Change | Direct AI request | With Plumbline 1.1.4 |
 | --- | --- | --- |
-| Agree on delivery requirements | [Standards](standards/README.md) · [Clause map](docs/standards-map.md) | Check requirements, applicability and acceptance criteria for the repository, apps and toolchain |
-| Ask an agent to update an existing project | [Adoption and verification](docs/quickstart.md#adopt) · [Existing projects](docs/quickstart.md#existing-projects) | Merge selected changes, preserve working conventions and check that the same fault is caught |
-| Leave evidence for the next session | [basic-memory-setup](skills/basic-memory-setup/SKILL.md) · [Project knowledge](docs/quickstart.md#knowledge) | Bind the repository, record decisions and sources, and identify decisions to revisit when files change |
-| Start in an empty directory | [Templates](skills/engineering-standards/assets/) · [Preview and generate](docs/quickstart.md#new-project) | Create and verify a single package, pnpm workspace or Nx project |
-| Compare working implementations | [Vue single package](https://github.com/Liranius/vue-baseline/tree/b8564ebb949a4412e67cba5e643eb52c16c452e8) · [Nx workspace](https://github.com/Liranius/vue-nest-baseline/tree/e5d536e914efb2abe10fd72bb307f8bae3060eaf) | Compare scripts, configuration and boundaries in pinned, independently maintained projects |
-| Reproduce the results | [Acceptance examples](docs/acceptance.md) · [Generated projects](docs/new-projects.md) | Compare successful runs with deliberate failures and recovery |
+| Break the star button and rebuild before testing | Caught | Caught |
+| Leave `test.only` in place, selecting just one test | Blocked | Blocked |
+| Omit `await` in a browser test | Caught | Caught |
+| Use a Node version outside the project’s range | Install and build continued | **Both blocked** |
+| Stage code containing `debugger` | No pre-commit check | **Hook blocked it** |
+| Use an invalid commit message | No message check | **Hook blocked it** |
 
-## Try a sample
+With Plumbline, the app also declared Vue and Vue Router directly. The other app still relied on the root package for both.
 
-Use Git and Node.js 24.21.0 at the **Plumbline source root**, where you can see `skills/`, `examples/` and `verification/` together. Read-only inspection requires no dependency installation.
+**Both missed a fault.** When we kept an old build, broke the button and ran end-to-end tests (E2E) alone, both reported success.
 
-```sh
-node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summary en
-```
+The later 1.1.5 candidate requires standalone E2E tests to exercise the current source. All five example entry points passed the engineering checks. We have not rerun the AI comparison with 1.1.5.
 
-Would you merge the new keyboard tests? Find `typescript, eslint, forbidOnly` under `test:keyboard` and use the [walkthrough](docs/quickstart.md#walkthrough) to assess the risk. With pnpm 12.4.2, network access and Chromium system libraries, verify the repair.
+| Cost of this task | Direct AI request | With Plumbline 1.1.4 |
+| --- | ---: | ---: |
+| Elapsed time (min:sec) | 9:32 | 11:35 |
+| Uncached input tokens | 43,773 | 95,006 |
+| Total tokens including cached input | 2,570,219 | 6,107,283 |
+| Files added or modified | 10 | 35 |
 
-```sh
-node verification/dual-suite.mjs --install-browser
-```
+The Plumbline run took about two more minutes and left more configuration to review and maintain. For ongoing work, consider which rules your team wants to enforce automatically. For a small change, you can limit the request to the risks it touches.
 
-The experiment changes only a disposable copy. A final `PASS` confirms that the verifier reproduced the gap, caught the same faults after repair and restored the test files. The original sample retains the gap.
+One run per approach. Times include troubleshooting. Token totals alone cannot tell you the bill. [Existing project results](docs/comparison.md#existing) · [New reading list app](docs/comparison.md#new-project) · [Stale builds and what 1.1.5 verified](docs/comparison.md#limits)
 
-## Maintenance and distribution
+## Why it works this way
 
-To contribute, read the [repository checks and maintenance policy](docs/engineering-governance.md) and [agent instructions](AGENTS.md). Run `pnpm install --frozen-lockfile`, `pnpm hooks:install` and `pnpm check` at the root. Read-only inspection still works without installing these development tools.
+A team's rules need to cover every relevant app and test directory. Plumbline asks the assistant to review existing practices, merge changes into working configuration and distinguish static findings, standards, file review and actual execution. You can use that evidence to decide what to keep.
 
-This repository maintains the public standards, Skills, tools, templates and acceptance materials. The reference projects have their own repositories. Source includes samples and verifiers. The Skills ZIP contains the two Skills and a manifest. See [packaging, backups and restoration](docs/distribution.md) and the [candidate checklist](docs/release-candidate.md). The Skills (1.1.2), standards (v1.18) and product releases have separate versions. The standards, Skill instructions and generated guides are primarily in Chinese.
+Invoke the engineering Skill explicitly. Project scripts and CI handle recurring automated checks.
+
+## Further reading
+
+- [Choose a task](docs/quickstart.md) · [Read-only review and sample report](docs/quickstart.md#your-project)
+- [Installation, upgrades and recovery](docs/distribution.md) · [Scope and limits](docs/scope.md)
+- [Full standards](standards/README.md) · [Requirements and applicability](docs/standards-map.md)
 
 ## Licenses
 

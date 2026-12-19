@@ -1,8 +1,52 @@
 # First release candidate
 
-[简体中文](release-candidate.zh-CN.md) · [Scope](scope.md) · [Acceptance examples](acceptance.md) · [Distribution](distribution.md)
+[简体中文](release-candidate.zh-CN.md) · [Scope](scope.md) · [Acceptance examples](acceptance.md) · [Distribution](verification.md#controlled)
 
-First release candidate, 2026-12-15. No product version or publication channel has been assigned. Keep the source with its verifier, two reviewed JSON snapshots, examples, guides and [license inventory](../THIRD_PARTY_NOTICES.md). The separate Skills archive contains 69 files plus the manifest. Skill version 1.1.2 and standards revision v1.18 identify different components.
+First release candidate, 2026-12-19. Still unpublished. The planned product release is v1.0.0 via GitHub Releases. Keep the source with its verifier, two reviewed JSON snapshots, examples, guides and [license inventory](../THIRD_PARTY_NOTICES.md). The separate Skills archive contains 69 files plus the manifest. Skill version 1.1.5 and standards revision v1.18 identify different components.
+
+**plumbline-skills-1.1.5.zip** · SHA-256 `110fc46881d9e50b280a5999c398f540ca2bb5cf905ddccf940ca4cb18cd0531`
+
+Only the main engineering Skill instructions and four reference guides changed in the archive since 1.1.4. Version 1.1.5 requires standalone E2E entries in existing projects to test current source. It guides assistants to isolate parallel work, inject and restore one fault at a time per copy, wait for the original task and retry only when justified. The seven standards, tool requirements, verifier and companion Skill are unchanged.
+
+## Local checks for 1.1.5
+
+Offline Windows checks covered the single package, both workspace browser scripts, the Nx root script and the independent Nx target. All five missed a broken button with stale assets in the original copies. After adoption they built from scratch, detected broken behavior and build errors, and passed after restoration. A second pass changed nothing in all three layouts. See the [adoption checks](acceptance.md). Model behavior and usage were not remeasured.
+
+## 1.1.4 comparison baseline
+
+**plumbline-skills-1.1.4.zip** · SHA-256 `d15d47f9022762f14654032bb27eb546952cfbbcd2f180bb66a961880f36069a`
+
+The engineering Skill loads references by task phase. Scaffolding identifies files to customize and the project identity. Compact inspection distinguishes blocked Git access from a new branch and lists local dependency candidates. Verification can keep complete logs outside the project and return task summaries. Vitest excludes scratch validation directories while retaining application and knowledge tests. The seven standards, tool requirements, knowledge component and license scope are unchanged.
+
+The [four-way adoption comparison](comparison.md#four) reports model usage for 1.1.4 and its [standalone E2E miss](comparison.md#limits). The [new reading list comparison](comparison.md#new-project) used 1.1.3. Neither study tested 1.1.5.
+
+## Local checks for 1.1.4
+
+On Windows, an isolated upgrade from 1.1.3 followed by a repeat install produced no extra backup. Restore recovered all 69 files byte for byte. For all three layouts, previews and generation reports matched the files written. Compact inspection covered unavailable Git, unborn branches, explicit subdirectories, version and identity conflicts and omitted entries. Compact verification ran lint, unit tests and a build on a generated project, keeping full logs outside the project. Both browser suites, existing-project adoption, repeat adoption with no changes and root governance checks passed.
+
+Single-package, pnpm workspace and Nx projects generated from the candidate passed frozen installation, Chromium interaction with production builds, fault detection and recovery, Git hook checks and knowledge binding checks. Vitest found application and knowledge tests in all three layouts and excluded copies inside `.validation`. Nx cache hits and invalidation behaved as expected. Live knowledge service and cross-session checks were not run.
+
+## 1.1.3 comparison baseline
+
+**plumbline-skills-1.1.3.zip** · SHA-256 `f672d8a70124b38db53d5dc78618c66816c4602d0c406f39b93e64e9560f7669`
+
+Version 1.1.3 updates the read-only reporting guidance and both summary languages. Reports rank findings by impact, cite their sources and distinguish tool choices, existing coverage and checks still to run. The seven standards and licenses are unchanged. Use the matching trusted verifier and snapshots.
+
+Version 1.1.3 fixed an incorrect 1.1.1 entry in new projects. The generator reads the Skill version and standards revision from the bundled engineering Skill declaration. Regression tests check the generated README and the versions reported by subsequent inspection for single packages, workspaces and Nx. Existing project records remain unchanged.
+
+## Local checks for 1.1.3
+
+On 2026-12-18 an offline Windows run in the local working tree verified the [configuration repair shown on the homepage at the time](acceptance.md#coverage). All three safeguards missed the faults in the keyboard suite before the repair and caught them afterwards. The mouse suite caught them throughout. Both Chromium interactions and source recovery passed. The updated guide tests cover installation instructions, explicit requests and engineering verification paths. Human use requires separate evidence.
+
+### Records from before the guide revision
+
+- Before the homepage split installation instructions by assistant, two independent read-only AI sessions received just the English or Chinese homepage. Both identified the two Skills and standalone standards, the target directory and the path for use without installation. This check did not cover the new installation instructions.
+- In fresh sessions an assistant inspected separate copies of the dual-suite sample using source and a temporary installation. We added a Biome declaration, configuration and check script while keeping the old lockfile. Both first replies attributed the lockfile discrepancy to file review and the keyboard coverage clues to the inspector. They distinguished existing checks from prescribed tools and identified untested behavior. Project and Skill files retained their original hashes.
+- A Windows trial upgraded 1.1.2, repeated installation with no changes and restored the original bytes. [Distribution tests](../scripts/bundle/test_bundle.py) compare source and installed JSON and both summaries. An execution marker distinguishes read-only inspection from an actual failing script.
+
+The trial specified the Skill path explicitly. Automatic discovery, independent installation by a developer and cross-platform checks of the release commit remain separate checks.
+
+## Version 1.1.2
 
 **plumbline-skills-1.1.2.zip** · SHA-256 `d2cf33db32c563835ae262ce96462bb7d27104636dd1f0ae9448a5056ad90fed`
 
@@ -12,13 +56,16 @@ Version 1.1.2 corrects the [source links](../THIRD_PARTY_NOTICES.md) in both Ski
 
 Use a fresh local clone of the candidate on each platform, with no installed project dependencies. Work at its root with the [listed tools](scope.md). On Ubuntu replace `python` with `python3`. Require a clean status at both ends. Stop at any unexpected failure, especially a snapshot mismatch. Do not refresh the snapshots to make a check pass.
 
+Check out the same candidate commit on both platforms and record its full ID. Use the packager and snapshots from that commit. Compare the ZIP filename and SHA-256 with the pair at the top of this page. The default branch used by the homepage instructions and an existing local installation may point to other versions.
+
 ```sh
+git rev-parse HEAD
 git status --porcelain
 python -B -X utf8 scripts/bundle/bundle.py check
 python -B -X utf8 scripts/bundle/bundle.py build
 python -B -X utf8 scripts/bundle/bundle.py verify
 python -B -X utf8 -m unittest discover -s scripts/bundle -v
-node --test verification/dual-suite.test.mjs verification/existing.test.mjs verification/new-projects.test.mjs
+node --test verification/dual-suite.test.mjs verification/existing.test.mjs verification/new-projects.test.mjs verification/efficiency.test.mjs
 node verification/dual-suite.mjs --install-browser
 node verification/existing.mjs
 node verification/new-projects.mjs
@@ -29,7 +76,7 @@ With populated pnpm metadata, packages and Chromium, use the [offline variants](
 
 ## Evidence and maintenance
 
-Commit `1c253db` passed the [regular workflow](https://github.com/Liranius/plumbline/actions/runs/49254593502) and [manual browser checks](https://github.com/Liranius/plumbline/actions/runs/49254624116). Each platform passed 30 Python and 28 Node tests. The manual runs on [Windows](https://github.com/Liranius/plumbline/actions/runs/49254624116/job/151533097623) and [Ubuntu 24.04](https://github.com/Liranius/plumbline/actions/runs/49254624116/job/151533097569) also verified both suites, three existing layouts and three generated layouts. Every second adoption made zero changes, the checkouts stayed clean and the ZIP matched the checksum above. These results apply only to that commit. The revised guides add a test for inspection from a sibling repository. Check both runs for the actual release commit.
+Commit `1c253db` passed the [regular workflow](https://github.com/Liranius/plumbline/actions/runs/49254593502) and [manual browser checks](https://github.com/Liranius/plumbline/actions/runs/49254624116). Each platform passed 30 Python and 28 Node tests. The manual runs on [Windows](https://github.com/Liranius/plumbline/actions/runs/49254624116/job/151533097623) and [Ubuntu 24.04](https://github.com/Liranius/plumbline/actions/runs/49254624116/job/151533097569) also verified both suites, three existing layouts and three generated layouts. Every second adoption made zero changes, the checkouts stayed clean and the ZIP matched the 1.1.2 checksum above. These results apply only to that commit. The revised guides add a test for inspection from a sibling repository. Check both runs for the actual release commit.
 
 Maintain the public [standards](../standards/README.md), [clause map](standards-map.md), [Skills and templates](../skills/), [packaging tools](../scripts/bundle/) and [verifiers](../verification/) in this repository. Historical experiments reference their original versions. The reference projects remain independently maintained. Source distributions include the user guides, verifiers and examples.
 
@@ -61,11 +108,35 @@ Each platform matched the seven-source snapshot and 69-file payload, produced th
 
 On Windows an additional optional import checked all 20 files from the pinned upstream copy in each layout, including five licenses. These files remain outside the default ZIP.
 
-The [license tests](../scripts/bundle/test_bundle.py) cover MIT copies, CC BY 4.0 attribution and AGPL schema provenance through source, ZIP, installation and all generated layouts. The [guide tests](../scripts/bundle/test_guides.py) check command parity, actual summary excerpts and local links. Live Basic Memory and Codex sessions are separate [earlier Windows evidence](new-projects.md).
+The [license tests](../scripts/bundle/test_bundle.py) cover MIT copies, CC BY 4.0 attribution and AGPL schema provenance through source, ZIP, installation and all generated layouts. The [guide tests](../scripts/bundle/test_guides.py) check setup and invocation in both languages, maintainer commands, actual summary excerpts and local links. Live Basic Memory and Codex sessions are separate [earlier Windows evidence](new-projects.md).
+
+## What the first-use session established
+
+An invited developer independently asked an assistant to inspect a prepared copy of a real project using Plumbline source. The developer valued the read-only findings for a maintenance decision, noticed gaps in existing E2E configuration and ranked missing tooling higher. The assistant suggested the follow-up about which findings came from the script. This session predates 1.1.3. Spontaneous adoption, discovery from the homepage, installation, remediation and delivery outcomes remain unverified.
+
+<a id="human"></a>
+
+## Human evaluation of the revised guides · Pending
+
+[Evaluation plan](planning/first-release.md#human) · [Existing project guide](human-evaluation.md) · [Blank record](human-evaluation.md#record) · [Criteria](planning/first-release.md#criteria)
+
+Prioritize how the revised homepage informs the decision, what 1.1.5 delivers on an existing project and how the changes help or hinder subsequent work. Prefer a fresh session in the usual assistant without exposure to the plan or earlier findings. Note relevant prior context and working directory instructions. Observe project rules and automated checks. Ordinary development need not invoke the Skill again.
+
+Aim for two developers, one independent adoption and one new project. Follow the new project through its first needed feature if available. Leave follow-up pending if there is no real task. Cover at least one first public install through invocation when feasible. Preserve the initial choice. If versions differ, continue with a trusted candidate only with participant consent and within scope. [Record evidence by version](human-evaluation.md#evidence). Reuse, preinstallation and local trials cannot establish a first public install.
+
+| Review area | Evidence for the candidate review |
+| --- | --- |
+| Usability | Reading instructions establishes discovery only. Verify use from a task-specific invocation or actions explicitly following the instructions. Check source, version, sibling resources and assistance. Developers choose scope and route and understand results and limits. Required facilitator guidance or action fails independent use |
+| Engineering effectiveness | The authorized work meets the agreed goal, preserves existing behavior, settings and drafts, and has credible verification. Record read-only review, preview, deferral and justified no-change decisions separately. They leave remediation or generation unverified |
+| Product value | Record outcomes, help and friction during follow-up work, what the developer would keep and at what cost. Hear open feedback before asking about waiting, allowances and maintenance. Value may remain uncertain after engineering passes |
+| [Homepage comparison](../README.md#comparison) | Distinguish spontaneous discovery, an unsolicited assistant summary, discovery after a question or prompt, and no exposure. Record effects on the original decision and compare expectations with outcomes. Later prompted reading can only establish content usefulness |
+
+Unexpected overwrites, unauthorized actions, broken behavior and false claims of invocation or successful checks block the affected assessment. Distinguish failures, external blockers and missing coverage. Keep all feedback, including negative cases. Two people provide exploratory evidence only. Neither coverage nor two positive opinions automatically determine release. There are no fixed time or usage thresholds.
+
+Earlier independent reproduction of the technical sample by a participant did not pass. Preserve this historical observation. [Engineering verification](verification.md#walkthrough) now covers sample reproduction. Participants need not run it manually. Report AI walkthroughs, automation and human observations separately.
 
 ## Before publication
 
-- **Independent use of the revised guide is pending.** An earlier walkthrough needed help. Reading a guided case does not establish independent use. Give a developer who did not build Plumbline or see the answers the matching source and [quick start](quickstart.md#walkthrough). With only the guide, can they identify the entry point, explain the risk, reproduce the repair and determine the original sample's state? Record the first obstacle and any prompts.
-- Choose the product version, tag, canonical URL and channel. Rebuild the source archive and checksums from the selected commit. Confirm public access to the pinned references and the attribution URL. Review notices for any added materials. Decide how to authenticate the source, ZIP and checksums.
+- Confirm the final product version, tag, canonical URL and channel. Rebuild the source archive and checksums from the selected commit. Confirm public access to the pinned references and the attribution URL. Review notices for any added materials. Decide how to authenticate the source, ZIP and checksums.
 - Run the hosted Windows and Ubuntu 24.04 workflow against the selected commit, including manual browser checks. Verify cold downloads and any required merge restrictions independently. Local WSL results cover Ubuntu 22.04 only.
 - Confirm the claims to make about optional live integrations. Linux live discovery, host trust, automatic capture and long-term recall are unverified. Source changes flag decisions for review. Maintainers determine whether they still apply.

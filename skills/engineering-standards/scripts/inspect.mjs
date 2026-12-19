@@ -6,33 +6,51 @@ import { parseArgs } from 'node:util';
 import { playwright } from './e2e.mjs';
 import { governance, installEvidence, knowledgeBinding } from './governance.mjs';
 import { applicationDependencies } from './runtime.mjs';
+import { dependencyChanges } from './adoption.mjs';
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { summary: { type: 'string' } },
+  options: { summary: { type: 'string' }, compact: { type: 'boolean' } },
 });
-if (positionals.length > 1 || ![undefined, 'en', 'zh'].includes(values.summary)) {
-  throw Error('Usage: node inspect.mjs [directory] [--summary en|zh]');
+if (
+  positionals.length > 1 ||
+  ![undefined, 'en', 'zh'].includes(values.summary) ||
+  (values.summary && values.compact)
+) {
+  throw Error('Usage: node inspect.mjs [directory] [--summary en|zh | --compact]');
 }
 // Git expands Windows 8.3 names, so compare the same physical paths on both sides.
 const start = realpathSync.native(positionals[0] ?? '.');
 if (!lstatSync(start).isDirectory()) throw Error('Expected a directory');
-function git(cwd, ...args) {
+const problems = [];
+const gitState = { status: 'unknown', failures: [] };
+function git(cwd, operation, args, optional = false) {
   const p = spawnSync('git', ['--no-optional-locks', '-c', 'core.fsmonitor=false', ...args], {
     cwd,
+    env: { ...process.env, LC_ALL: 'C' },
     encoding: 'utf8',
     windowsHide: true,
     timeout: 15000,
   });
-  return p.status === 0 ? p.stdout.trimEnd() : null;
+  if (p.status === 0) return p.stdout.trimEnd();
+  if (optional && p.status === 1) return null;
+  if (operation === 'root' && p.status === 128 && /^fatal: not a git repository/i.test(p.stderr)) {
+    gitState.status = 'not-repository';
+    return null;
+  }
+  const reason = p.error?.code ?? p.signal ?? 'exit ' + p.status;
+  gitState.failures.push({ operation, reason });
+  gitState.status = 'blocked';
+  problems.push('Git ' + operation + ': ' + reason);
+  return null;
 }
 // An explicit directory is a hard boundary, even inside a larger checkout.
-const top = git(start, 'rev-parse', '--show-toplevel');
+const top = git(start, 'root', ['rev-parse', '--show-toplevel']);
 const checkout = top && realpathSync.native(top);
 const root = positionals.length || !checkout ? start : checkout;
 const gitRoot = checkout && !relative(root, checkout) ? root : null;
-const problems = [],
-  configs = [],
+if (checkout) gitState.status = gitRoot ? 'ready' : 'subdirectory';
+const configs = [],
   members = [],
   packages = [],
   markdown = [],
@@ -128,6 +146,7 @@ const tracked = [
   'oxlint',
   'eslint',
   'eslint-plugin-oxlint',
+  '@biomejs/biome',
   'oxfmt',
   'stylelint',
   'lefthook',
@@ -201,7 +220,7 @@ function walk(dir = '') {
     )
       platform.push(p);
     if (
-      /^(?:\.env(?:\.example|\.template)?|\.node-version|\.editorconfig|\.gitignore|\.gitattributes|\.ox.*|(?:\.?lefthook|\.?commitlint|\.?stylelint|\.?eslint|tsconfig|vite\.config|vitest\.config|playwright[.-].*config|nx|turbo|pnpm-workspace|pnpm-lock|package-lock|yarn\.lock|go\.mod|knowledge|basic-memory|hooks\.json|config\.toml).*)$/.test(
+      /^(?:\.env(?:\.example|\.template)?|\.node-version|\.editorconfig|\.gitignore|\.gitattributes|\.ox.*|biome\.jsonc?|(?:\.?lefthook|\.?commitlint|\.?stylelint|\.?eslint|tsconfig|vite\.config|vitest\.config|playwright[.-].*config|nx|turbo|pnpm-workspace|pnpm-lock|package-lock|yarn\.lock|go\.mod|knowledge|basic-memory|hooks\.json|config\.toml).*)$/.test(
         e.name,
       )
     )
@@ -219,17 +238,36 @@ walk();
 const runtimeDependencies = applicationDependencies(manifests, [...sources, ...vueFiles], read);
 const apps = runtimeDependencies.map((app) => app.path);
 const status = gitRoot
-  ? git(root, 'status', '--porcelain', '-uno', '--ignore-submodules=all')
+  ? git(root, 'status', ['status', '--porcelain', '-uno', '--ignore-submodules=all'])
   : null;
 const hook = read('lefthook.yml') || read('lefthook.yaml') || read('.lefthook.yml');
 const hints = [];
 const memoryPath = '.codex/basic-memory.json';
-const head = gitRoot ? git(root, 'rev-parse', '--verify', 'HEAD') : null;
+const head = gitRoot ? git(root, 'head', ['rev-parse', '--verify', '--quiet', 'HEAD'], true) : null;
+if (gitRoot && !head && gitState.status === 'ready') {
+  // A new branch has a symbolic HEAD but no corresponding ref yet.
+  const ref = git(root, 'branch', ['symbolic-ref', 'HEAD']);
+  if (
+    ref &&
+    git(root, 'branch-ref', ['show-ref', '--verify', '--quiet', ref], true) === null &&
+    gitState.status === 'ready'
+  )
+    gitState.status = 'unborn';
+  else if (gitState.status === 'ready') {
+    gitState.status = 'unknown';
+    problems.push('Cannot resolve Git HEAD');
+  }
+}
+const trackedMemory =
+  head && git(root, 'knowledge-path', ['ls-tree', '--name-only', 'HEAD', '--', memoryPath]);
+const previousMemory = trackedMemory
+  ? git(root, 'knowledge', ['show', 'HEAD:' + memoryPath])
+  : null;
 const evidence = {
   ...installEvidence(yaml, platform, read),
   knowledge: knowledgeBinding(
     configs.includes(memoryPath) ? read(memoryPath) : null,
-    head ? git(root, 'show', 'HEAD:' + memoryPath) : null,
+    previousMemory,
   ),
   runtime: read('.node-version').trim(),
   host: process.version,
@@ -241,7 +279,7 @@ const evidence = {
   reviewAll: read('scripts/knowledge-review.mjs').includes('--all'),
   ...governance(markdown, read, hints),
   hasLock: existsSync(file('pnpm-lock.yaml')),
-  hooksPath: gitRoot ? git(root, 'config', '--get', 'core.hooksPath') : null,
+  hooksPath: gitRoot ? git(root, 'hooks', ['config', '--get', 'core.hooksPath'], true) : null,
 };
 for (const { path, missing } of runtimeDependencies) {
   if (missing.length)
@@ -268,6 +306,7 @@ const e2e = playwright({
   plugins: Array.isArray(nx.plugins) ? nx.plugins : [],
 });
 const tools = members.filter((m) => m.kind !== 'other').flatMap((m) => Object.keys(m.tools));
+const toolReview = [];
 if (apps.length || (configs.some((p) => /vite\.config/.test(p)) && !tools.includes('react'))) {
   for (const dep of [
     'vite',
@@ -282,8 +321,10 @@ if (apps.length || (configs.some((p) => /vite\.config/.test(p)) && !tools.includ
     'lefthook',
     '@commitlint/cli',
     ...(styles.length ? ['stylelint'] : []),
-  ])
-    if (!tools.includes(dep)) hints.push('核对依赖 ' + dep);
+  ]) {
+    if (!tools.includes(dep)) toolReview.push(dep);
+  }
+  for (const dep of toolReview) hints.push('核对依赖 ' + dep);
   if (!evidence.preCommit || !evidence.commitMsg)
     hints.push('核对 pre-commit / commit-msg 实际入口');
   if (!evidence.reviewAll || !directives.some((p) => p.endsWith('project-knowledge/SKILL.md')))
@@ -297,18 +338,22 @@ if (apps.length || (configs.some((p) => /vite\.config/.test(p)) && !tools.includ
   if (!configs.some((p) => /commitlint/.test(p)) && !manifest.commitlint)
     hints.push('核对提交消息规则');
 }
+const changes = status?.split('\n').filter(Boolean);
+const untracked = gitRoot
+  ? git(root, 'untracked', ['ls-files', '--others', '--exclude-standard'])
+      ?.split('\n')
+      .filter(Boolean)
+  : null;
+gitState.changedCount = changes?.length ?? null;
+gitState.untrackedCount = untracked?.length ?? null;
 const report = {
   revision: 'v1.18',
   root,
   gitRoot,
+  gitState,
   head,
-  changes: status?.split('\n').filter(Boolean).slice(0, 30),
-  untracked: gitRoot
-    ? git(root, 'ls-files', '--others', '--exclude-standard')
-        ?.split('\n')
-        .filter(Boolean)
-        .slice(0, 30)
-    : null,
+  changes: changes?.slice(0, 30),
+  untracked: untracked?.slice(0, 30) ?? null,
   layout:
     configs.includes('nx.json') || (tools.includes('nx') && definitions.length)
       ? 'nx'
@@ -319,6 +364,7 @@ const report = {
           : 'unknown',
   patterns,
   members,
+  toolReview,
   projects,
   apps,
   runtimeDependencies,
@@ -337,7 +383,80 @@ const report = {
 };
 
 if (values.summary) printSuites(report, values.summary === 'zh');
+else if (values.compact) console.log(JSON.stringify(compact(report)));
 else console.log(JSON.stringify(report, null, 2));
+
+// Project the same inspection. Evaluate candidates before limiting any evidence.
+function compact(data) {
+  const omitted = {};
+  function take(key, items, max = 8) {
+    if (items.length > max) omitted[key] = items.length - max;
+    return items.slice(0, max);
+  }
+  const e = data.evidence;
+  const included = data.members.filter((m) => m.kind !== 'other');
+  let candidates;
+  try {
+    candidates = { dependencies: take('candidates', dependencyChanges(data)) };
+  } catch (err) {
+    candidates = {
+      review: data.problems.length ? 'Incomplete inspection, see problems' : err.message,
+    };
+  }
+  const suites = take('e2eSuites', data.e2eSuites).map((s, i) => ({
+    config: s.config,
+    scope: s.scope,
+    files: s.testFileCount,
+    scripts: take('scripts.' + i, s.scripts, 4),
+    review: s.review,
+    forbidOnly: s.forbidOnly,
+    typescriptUnmatched: s.typescript.unmatchedCount,
+    eslintUnmatched: s.eslint.unmatchedCount,
+    eslintIssues: take('eslintIssues.' + i, s.eslint.issues, 2),
+    nxTargets: take('nxTargets.' + i, s.nxTargets, 3),
+    ciRuns: take('ciRuns.' + i, s.ciRuns, 3),
+  }));
+  return {
+    source: 'inspect.mjs',
+    revision: data.revision,
+    validation: data.validation,
+    layout: data.layout,
+    root: data.root,
+    gitState: data.gitState,
+    head: data.head,
+    members: take('members', included).map((m) => m.path),
+    directives: take('directives', data.directives),
+    platform: take('platform', data.platform),
+    records: take('records', e.records),
+    recordConflict: e.recordConflict,
+    knowledge: e.knowledge,
+    declarations: {
+      packageManager: e.packageManager,
+      hasLock: e.hasLock,
+      engineStrict: e.engineStrict,
+      devRuntime: e.devRuntime,
+      preCommit: e.preCommit,
+      commitMsg: e.commitMsg,
+      installs: take('installs', e.installs),
+    },
+    declaredTools: [...new Set(included.flatMap((m) => Object.keys(m.tools)))],
+    toolReview: data.toolReview,
+    runtimeDependencies: take('runtimeDependencies', data.runtimeDependencies).map((a, i) => ({
+      path: a.path,
+      missing: take('missing.' + i, a.missing),
+    })),
+    candidates,
+    e2eSuites: suites,
+    unmatchedE2E: data.unmatchedE2E,
+    nxReview: take('nxReview', data.nxReview),
+    hints: take(
+      'hints',
+      data.hints.filter((h) => !h.startsWith('核对依赖 ')),
+    ),
+    problems: take('problems', data.problems),
+    omitted,
+  };
+}
 
 function printSuites(data, zh) {
   const list = (items) => items.join(', ') || '—';
@@ -351,6 +470,26 @@ function printSuites(data, zh) {
         ')'
       : '');
   console.log(zh ? '静态诊断 · 未执行项目命令' : 'Static inspection · no project commands run');
+  console.log('Git', data.gitState.status);
+  console.log(
+    zh
+      ? '来源 inspect.mjs · 声明和配置仅供核对，不能证明行为通过或失败'
+      : 'Source: inspect.mjs · Declarations and configuration do not establish pass or fail',
+  );
+  for (const member of data.members) {
+    const declared = Object.keys(member.tools);
+    if (member.kind !== 'other' && declared.length)
+      console.log(
+        posix.join(member.path, 'package.json'),
+        zh ? '识别到的声明' : 'Recognized declarations',
+        list(declared),
+      );
+  }
+  if (data.toolReview.length)
+    console.log(
+      zh ? '根与成员清单未见声明，待核对' : 'No declaration seen in root or members, review',
+      list(data.toolReview),
+    );
   for (const app of data.runtimeDependencies)
     console.log(
       posix.join(app.path, 'package.json'),

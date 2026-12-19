@@ -1,52 +1,91 @@
-# Build, install and restore
+# Install, upgrade and restore Plumbline
 
-[简体中文](distribution.zh-CN.md) · [Clause map](standards-map.md) · [Material sources](../THIRD_PARTY_NOTICES.md)
+[简体中文](distribution.zh-CN.md) · [Quick start](quickstart.md) · [Scope](scope.md)
 
-Work from a trusted Plumbline checkout with Python 3.10 or later. On Ubuntu use `python3` wherever a command starts with `python`. Packaging uses the standard library. The examples and tests use Git, Node.js 24.21.0 and pnpm 12.4.2. Version 1.1.2 identifies the Skills. The standards overview is v1.18. Plumbline releases have a separate lifecycle.
+Invoke `$engineering-standards` for engineering work. Creating projects also requires its sibling `basic-memory-setup`, so install them together. Installation leaves project configuration alone and starts no knowledge service.
 
-## Check and build
+<a id="install"></a>
 
-```sh
-python -B -X utf8 scripts/bundle/bundle.py check
-python -B -X utf8 scripts/bundle/bundle.py build
-python -B -X utf8 scripts/bundle/bundle.py verify
-```
+## Check for existing installations
 
-The read-only check compares seven sources, section mappings, guide and asset paths, notices and the two Skill trees. Standards use SHA-256 after LF normalization. Payload hashes cover exact bytes. After reviewing the clauses, implementation, licenses and failure cases, maintainers can run `python -B -X utf8 scripts/bundle/bundle.py snapshot` and inspect both JSON diffs. CI never refreshes them.
+Choose one route. Both install at user scope for use across projects.
 
-The default output is `scripts/bundle/.runtime/plumbline-skills-1.1.2.zip`. Use `--archive PATH` to select another location. Its only top-level entries are manifest.json and the engineering-standards and basic-memory-setup directories. Keep the matching verifier and trusted [sources.json](../scripts/bundle/sources.json) and [skills.json](../scripts/bundle/skills.json) when installing. Verification compares the manifest, inventory and each file. Authenticate the publisher independently. The [candidate ZIP](release-candidate.md) stores files uncompressed in a fixed order so the digest is independent of the compression library.
+- **Codex** users can use the [built-in installer](#codex).
+- **Other supported assistants** can use the [Vercel Skills CLI](#vercel).
 
-## Try an isolated installation
+In your project, check which Skills the assistant loads and where they live. Look for `engineering-standards` and `basic-memory-setup` at project and user scope. For Codex, check `.agents/skills` from the current directory up to the repository root, `~/.agents/skills` and `$CODEX_HOME/skills` (usually `~/.codex/skills`). Check [agent-specific locations](https://github.com/vercel-labs/skills/blob/v1.11.0/docs/agents.md) for other assistants. Resolve symlinks to distinguish links to the same directory from separate copies.
 
-Choose a fresh trial directory. On Windows, keep the full destination path short. If writing a staged file fails with a file-not-found error on a deeply nested path, retry closer to the drive root. No knowledge service is required.
+| What you find | What to do |
+| --- | --- |
+| Neither Skill | Follow the instructions for your assistant below |
+| One unmodified pair from the intended trusted revision under one parent | [Confirm discovery](#loaded) and reuse it, even if installed through a different channel |
+| A partial pair, separate copies, version mismatch, local edits or unknown origin | Stop and list the paths, sources and differences. Review [upgrades and migration](#upgrade). Keep originals if ownership is unclear |
 
-```sh
-python -B -X utf8 scripts/bundle/bundle.py install --dest .trial/skills
-python -B -X utf8 scripts/bundle/bundle.py install --dest .trial/skills
-node .trial/skills/engineering-standards/scripts/inspect.mjs examples/existing-nx --summary en
-```
+The GitHub examples follow the main branch. Its engineering Skill may differ from the 1.1.5 candidate described here. Record the actual source, commit and location. Pinning the CLI version only pins the installation tool.
 
-The second install should print `unchanged` twice and create no backup. Inspection should report the independent Nx browser target and three missing dependencies. For a live installation set `--dest` to the parent directory of your Skills. Keep the two directories together. Installation leaves unrelated Skills alone and does not install a knowledge runtime.
+<a id="codex"></a>
 
-For changes, the installer verifies staged copies and moves the complete original directories, including local additions, to a sibling `standards-backup-*` directory. Record the printed path. On error it undoes replacements in reverse order. If recovery is blocked, it reports the remaining backup. Check manually after power loss or forced termination.
+## Codex · Use the built-in installer
 
-To restore, replace BACKUP_PATH with the trusted backup path and keep the original destination.
+Check that Codex has access to [`$skill-installer`](https://github.com/openai/skills/blob/main/skills/.system/skill-installer/SKILL.md), Python 3 and GitHub. Send this request and review any prompts for network and directory access.
 
-```sh
-python -B -X utf8 scripts/bundle/bundle.py restore --backup BACKUP_PATH --dest .trial/skills
-```
+> Use `$skill-installer` to install `Liranius/plumbline` from GitHub. Check project and user Skill directories first. If either name exists, report paths and versions. Reuse only a single matching, unmodified pair from this source. Stop on any conflict. If neither exists, install `skills/engineering-standards` and `skills/basic-memory-setup` together at user scope from the same commit. Verify they share a parent directory. Leave the project unchanged.
 
-Only Skills present in the backup are restored. Any differing current version is saved separately, leaving the source backup available. Review local customizations before merging them.
+The installer accepts two paths in one request. To pin a commit available on GitHub, ask it to use the same `--ref` for both. It copies one directory at a time and refuses to write to an existing destination. If the second copy fails, the first may remain. [Check both](#loaded) and [recover](#upgrade) if incomplete.
 
-## Templates and tests
+<a id="vercel"></a>
 
-The [generator](../skills/engineering-standards/scripts/scaffold.mjs) accepts a new directory, an empty directory or one containing only .git. Use [read-only inspection](quickstart.md) for existing projects. All three layouts can be generated offline. Application installs and live knowledge services require separate checks. The five official bm-* Skills are an [optional local import](../skills/engineering-standards/references/repository.md) from a pinned copy. Three derived schemas ship with their AGPL license.
+## Other assistants · Use the Vercel Skills CLI
+
+Use Git, Node.js (24.21.0 works) and `npx`. This example targets Claude Code. For another assistant, replace `claude-code` in the install and removal commands with [its supported ID](https://github.com/vercel-labs/skills/blob/v1.11.0/docs/agents.md). For an unlisted assistant, check its Skill format and discovery paths first.
 
 ```sh
-python -B -X utf8 -m unittest discover -s scripts/bundle -v
-node --test verification/dual-suite.test.mjs verification/existing.test.mjs verification/new-projects.test.mjs
+npx skills@1.11.0 add Liranius/plumbline/skills --skill engineering-standards --skill basic-memory-setup -a claude-code -g --copy
 ```
 
-These tests use disposable directories for archive corruption, repeat installation, backups, restoration, interruption during the second replacement and generated project checks. See the [quick start](quickstart.md) for browser verification.
+Run this in an interactive terminal. Check that the source is the `skills/` directory in `Liranius/plumbline` and select only the two named Skills. Cancel if prompted to overwrite and inspect the previous copies. Choose **No** if offered `find-skills`. The repository's `project-knowledge` Skill is for maintaining Plumbline.
 
-See [generated project verification](new-projects.md) for the full three-layout run.
+`-g` selects user scope and `--copy` copies files. Claude Code defaults to `~/.claude/skills/`. Some assistants share `~/.agents/skills/`, so changes can affect multiple assistants. [Check the actual installation and discovery](#loaded). See the [CLI 1.11.0 command reference](https://github.com/vercel-labs/skills/blob/v1.11.0/docs/commands.md) for more options.
+
+<a id="loaded"></a>
+
+## Verify installation and discovery
+
+1. Restart Codex or refresh your assistant's Skill list and open a fresh session. In the target project, confirm that each name appears once. If an entry is missing or duplicated, ask the assistant to check actual paths, project trust settings and read access.
+2. Ask the assistant to check [Git and Node.js](scope.md#requirements), then send the request below. In other assistants select the engineering Skill by name.
+
+> Use `$engineering-standards` to identify the loaded copy of Plumbline, its version and installation location. Preview a single-package Vue 3 project in a new `reader-preview` directory. Report the destination, layout and expected file count. Do not create directories, install dependencies or write files.
+
+Check that the source and version match your expectations, the assistant completed a real preview and the directory still does not exist. A preview checks access to the companion resources. Builds and tests need separate verification after generation. If the preview fails, ask which resource or permission is missing before considering reinstallation.
+
+[Start using Plumbline](quickstart.md#start) · [Try a trusted copy without installation](quickstart.md#source)
+
+<a id="upgrade"></a>
+
+## Upgrade, uninstall or switch channels
+
+Check the original channel, scope and source. Back up both complete directories, including local additions, outside Skill discovery paths. Save the old version and installation records. Check for shared use by other projects or assistants. Keep custom standards, project configuration and knowledge outside the distributed directories. Apply changes to existing projects separately.
+
+**Codex's built-in installer** has no in-place upgrade command. Once you confirm ownership, move both directories outside discovery paths. Stop here to uninstall. To upgrade, [install both again](#codex) from the same target commit.
+
+**Vercel user installations** may lose local edits on a repeated `add` or an update. Check the installation records and files. Once you have confirmed that both came from this repository and backed up local changes, update by name. This targets user scope and may affect shared copies. Skip any additional Skills offered during discovery.
+
+```sh
+npx skills@1.11.0 update -g engineering-standards basic-memory-setup
+```
+
+To uninstall the Claude Code user installation above, review the assistant, scope and names in the removal prompt before confirming.
+
+```sh
+npx skills@1.11.0 remove engineering-standards basic-memory-setup -g -a claude-code
+```
+
+**To switch channels**, uninstall through the original channel. Open a fresh session and check for leftovers or duplicates before installing through the new channel. For installations made with the bundled tool, see [backup and restoration](verification.md#trial).
+
+**After a partial failure**, check both directories and suspend use of incomplete or mismatched pairs. Move aside only copies you can attribute to the failed operation. If you made a backup before upgrading, restore both originals from the same revision and check the channel's records. [Verify discovery](#loaded) after every installation, upgrade or recovery.
+
+<a id="controlled"></a>
+
+## Pinned or offline installations
+
+For teams distributing trusted source or a ZIP, see [pinned installation, backups and restore](verification.md#controlled) to check the version, source and verification result. Then [confirm discovery](#loaded).

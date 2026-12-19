@@ -1,16 +1,34 @@
 # 验收示例
 
-[English](acceptance.md) · [快速开始](quickstart.zh-CN.md) · [适用范围](scope.zh-CN.md) · [候选清单](release-candidate.zh-CN.md)
+[English](acceptance.md) · [维护者复验指南](verification.zh-CN.md) · [适用范围](scope.zh-CN.md) · [候选清单](release-candidate.zh-CN.md)
 
-准备 Node.js 24.21.0 和 Git，在仓库根目录运行命令。下文按实际输出顺序摘录关键行。[文档测试](../scripts/bundle/test_guides.py)会在同一份样例上核对中英文输出。只读诊断不启动浏览器。
+本页记录工程样例的验证结果。真实任务另见[存量项目真人验收流程](human-evaluation.zh-CN.md)，参与者无需复跑样例。日常使用见[快速开始](quickstart.zh-CN.md)。
+
+下表来自 2026-12-18 在 Windows 上对同一份样例的离线复验。CI 限制在本地模拟的 CI 环境下核验。复验命令和静态摘要供维护者核对。
+
+<a id="coverage"></a>
 
 ## 1. 键盘用例通过，检查仍有缺口
+
+| 键盘用例中的故障 | 修复前 | 修复后 | 撤销故障后 |
+| --- | --- | --- | --- |
+| 给字符串变量赋数值 | 退出 0 | 非零，`keyboard.spec.ts` 报 `TS2322` | 退出 0 |
+| 将 `test` 改成 `test.only` | 两条 lint 命令都退出 0 | 两条命令都在目标文件报 `playwright/no-focused-test` 并失败 | 两条命令都退出 0 |
+| 在 CI 中列出独占用例 | 列出一个用例 | `forbidOnly` 拒绝该用例 | 列出一个普通用例 |
+
+鼠标套件从头到尾都要拦住全部故障。修复前后都要在生产构建上完成两项 Chromium 交互。工具启动失败、诊断指错文件、正常对照没选中用例或恢复后哈希不一致都会使验收失败。
+
+### 维护者复验
+
+准备 Node.js 24.21.0 和 Git，在仓库根目录运行命令。下文按实际输出顺序摘录关键行。[文档测试](../scripts/bundle/test_guides.py)会在同一份样例上核对中英文输出。只读诊断不启动浏览器。
 
 ```sh
 node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summary zh
 ```
 
 ```text
+静态诊断 · 未执行项目命令
+来源 inspect.mjs · 声明和配置仅供核对，不能证明行为通过或失败
 [正式] apps/web/e2e/playwright.config.ts
   文件 (1)  apps/web/e2e/keyboard.spec.ts
   forbidOnly  false
@@ -23,14 +41,6 @@ node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summ
 ```sh
 node verification/dual-suite.mjs --install-browser
 ```
-
-| 键盘用例中的故障 | 修复前 | 修复后 | 撤销故障后 |
-| --- | --- | --- | --- |
-| 给字符串变量赋数值 | 退出 0 | 非零，`keyboard.spec.ts` 报 `TS2322` | 退出 0 |
-| 将 `test` 改成 `test.only` | 两条 lint 命令都退出 0 | 两条命令都在目标文件报 `playwright/no-focused-test` 并失败 | 两条命令都退出 0 |
-| 在 CI 中列出独占用例 | 列出一个用例 | `forbidOnly` 拒绝该用例 | 列出一个普通用例 |
-
-鼠标套件从头到尾都要拦住全部故障。修复前后都要在生产构建上完成两项 Chromium 交互。工具启动失败、诊断指错文件、正常对照没选中用例或恢复后哈希不一致都会使验收失败。
 
 ### 在修复后的副本上再做四次对照
 
@@ -76,7 +86,9 @@ apps/web/package.json 待核对的运行依赖 pinia, vue, vue-router
 node verification/existing.mjs
 ```
 
-每种布局都应报告 `pass 1 · changed 4` 和 `pass 2 · changed 0`。应用类型错误必须传到根任务，撤销后检查通过，两遍的 Git 索引、状态和 HEAD 一致。Nx 还要通过无缓存目标和后端测试。草稿与工作区成员关系保持原状。
+单包应报告 `pass 1 · changed 4`，工作区和 Nx 应报告 `pass 1 · changed 5`。三种布局第二遍都应报告 `pass 2 · changed 0`。应用类型错误必须传到根任务，撤销后检查通过。两遍的 Git 索引、状态和 HEAD 一致，草稿与工作区成员关系保持原状。Nx 还要通过无缓存目标和后端测试。
+
+留意五个独立入口的复验结果。原样例保留正常构建再改坏按钮，浏览器仍会测到旧页面。接入后分别直接调用单包脚本、工作区鼠标与键盘脚本、Nx 根脚本和独立目标。没有产物时应自动构建，保留旧产物时应识别当前源码的行为故障，构建错误应阻止测试启动。每次恢复都应通过。
 
 ## 4. 用已安装的 Skill 新建工程
 

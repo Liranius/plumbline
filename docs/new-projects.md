@@ -1,6 +1,6 @@
 # Verify generated projects and knowledge continuity
 
-[简体中文](new-projects.zh-CN.md) · [Install and restore](distribution.md) · [Quick start](quickstart.md)
+[简体中文](new-projects.zh-CN.md) · [Trial and restore](verification.md#trial) · [Quick start](quickstart.md)
 
 Run from the Plumbline root with Python 3.10+, Git, Node.js 24.21.0, pnpm 12.4.2 and Chromium. The first dependency and browser install needs network access. On Linux, prepare the Playwright system libraries as well.
 

@@ -5,18 +5,28 @@ description: 为 Vue 3 + Vite + TypeScript 项目新建工程、检查工程规�
 
 # 工程规范接入
 
-版本 1.1.2，依据 Plumbline 工程规范 v1.18。资源相对本技能目录定位。使用 Node 24.21.x 和 Git，从目标仓库执行命令。下文用 S 表示本技能的绝对目录，T 表示目标路径，命令中的路径按 shell 引用。技能目录与目标分开。
+版本 1.1.5，依据 Plumbline 工程规范 v1.18。资源相对本技能目录定位。使用 Node 24.21.x 和 Git，从目标仓库执行命令。下文用 S 表示本技能的绝对目录，T 表示目标路径，命令中的路径按 shell 引用。技能目录与目标分开。
 
 ## 先确认任务
 
-- **诊断**只读。读取目标指令、现有记录与配置，运行 `node S/scripts/inspect.mjs T`。不安装、不执行项目脚本、不修复、不写报告文件。按 [接入判断](references/adoption.md) 核对 `evidence.records` 的来源和冲突，核实应用自己的 `runtimeDependencies`、`evidence.knowledge` 和独立 Nx 目标，逐套检查 `e2eSuites` 及 `unmatchedE2E`。报告事实、差距、建议和未验证项后结束。
-- **新建**先确定技术组合，默认单包，多包默认 workspace，要求 Nx 时选 nx。仅在空目录或仅含 .git 的目录运行 `node S/scripts/scaffold.mjs T --layout single --name my-app`，替换布局与名称。已知远端时传 --repository owner/repo，未托管时使用 local/项目名 作为本地知识标识。可先加 --dry-run。需要同级 [basic-memory-setup](../basic-memory-setup/SKILL.md)。官方 bm-* 技能可另行导入，见[仓库治理](references/repository.md)。进入目标根依次运行 pnpm install、pnpm format、pnpm hooks:install，核查新增文件和锁文件，再做验收。模板使用 GitHub Actions、main 分支和本地示例，按目标平台和业务调整。
+- **诊断**只读。先核对目标指令、现有记录与配置，运行 `node S/scripts/inspect.mjs T --compact`。不安装、不执行项目脚本、不修复、不写报告文件。按 [接入判断](references/adoption.md) 核对 `records` 的来源和冲突，核实应用自己的 `runtimeDependencies`、`knowledge` 和独立 Nx 目标，逐套检查 `e2eSuites` 及 `unmatchedE2E`。按下方格式直接答复后结束。
+- **新建**先确定技术组合，默认单包，多包默认 workspace，要求 Nx 时选 nx。仅在空目录或仅含 .git 的目录运行 `node S/scripts/scaffold.mjs T --layout single --name my-app`，替换布局与名称。已知远端时传 --repository owner/repo，未托管时使用 local/项目名 作为本地知识标识。可先加 --dry-run。需要同级 [basic-memory-setup](../basic-memory-setup/SKILL.md)。先看生成结果的 identity、customize、review 和 schemas，核对实际文件与项目指令。planned 仅为预览，generated 仅表示写入。官方 bm-* 技能可另行导入，见[仓库治理](references/repository.md)。进入目标根依次运行 pnpm install、pnpm format、pnpm hooks:install，核查新增文件和锁文件，再做验收。模板使用 GitHub Actions、main 分支和本地示例，按目标平台和业务调整。
 - **接入或升级**先做上述诊断，读取现行规范记录和已批准例外。按请求直接补齐明确范围。已有项目逐项合并，不对已有仓库运行新建命令。涉及替换技术栈、重大结构迁移、破坏性操作或外部写入时，确认授权范围再执行。跨版本逐项比对，保留未迁移的必选差距。
 - 其他框架、SSR、后端和部署不套用 Vue 实现。混合项目只改仓库治理及 Vue 范围，保护后端任务。按需能力不自动引入。
 
-## 只加载适用资源
+## 第一份诊断答复
 
-1. [接入判断与记录](references/adoption.md) 确定采用决定和范围。[仓库治理](references/repository.md) 核对依赖、Git、CI 与知识。只看相关模板文件，模板后缀 .tpl 在生成时去掉。
-2. Vue 应用读 [Vue 与 Vite](references/vue-vite.md)。多包再读 [工作区](references/workspace.md)，存在或明确选择 Nx 时读 [Nx](references/nx.md)。避免以锁文件名、固定路径或脚本名判断完成。
-3. 新建和项目知识存在缺口时按同级 `basic-memory-setup/SKILL.md` 复核及接入。单独检查提交门禁等局部请求不扩大范围。
-4. 执行 [行为验收](references/acceptance.md)，按接入记录交付。工程检查、基准冒烟、业务验收分列。第二次运行检查净差异，已满足项保持原状。
+先回答用户要做的决定，说明检查范围、实际用到的 Skill 版本和脚本。按对当前任务的影响排序，指出值得保留的保障、优先处理的一项及最小下一步。证据不足时可以建议暂缓。
+
+- 每条发现直接标注来源。用 `[脚本]` 加 `inspect.mjs` 字段，`[规范]` 加适用要求和等级，`[AI 复核]` 加项目文件及判断，`[实测]` 加实际执行的命令、对象和结果。可按用户语言翻译，同一条中只标实际用到的来源。
+- 发出前逐条检查。仅由助手读文件发现的问题也要标 `[AI 复核]`。对脚本线索作了补充时分开标明，避免把推断归给脚本。未运行脚本要说明原因。
+- 分清能力缺失、已有实现覆盖不全、工具选型差距和证据不足。核对已有替代工具，保留指定工具的必选要求。提示数量不代表影响大小。详见[接入判断](references/adoption.md)。
+- 静态诊断只给线索。明确哪些行为未运行或被阻塞，以及如何复验。获得整改或验收授权后才执行项目命令。
+
+## 分阶段读取与验证
+
+1. 先读目标约定。存量按[接入判断](references/adoption.md)检查依据。Git 受阻或有省略时，定向补查相关字段和原件。去掉 --compact 可读完整 JSON。候选版本须复核，不自动覆盖。只读任务到诊断答复结束。
+2. 实施时按[仓库治理](references/repository.md)核对依赖、Git、CI 和知识。应用读 [Vue 与 Vite](references/vue-vite.md)，多包再读[工作区](references/workspace.md)，存在或选用 Nx 时读 [Nx](references/nx.md)。新建或知识有缺口时按同级知识技能复核，局部任务不扩围。只读当前步骤所需模板。已生成的固定实现优先核对参数、差异和行为，合并、冲突或异常时才追读对应实现。已核对且未变化的材料无需重读。
+3. 新建或接入均按[行为验收](references/acceptance.md)执行全部适用检查，工程、冒烟、业务分列。用目标工程之外的独立临时副本。先核实实际脚本和权限。可写外部临时日志时用 `node S/scripts/verify.mjs --compact T 脚本名…`，否则保留默认日志输出。成功退出不证明覆盖。
+4. 同一副本内串行安装、注入单项故障、恢复并复验。并行验证用独立副本和端口。逐个直接运行独立 E2E 入口，确认验证的是当前源码，防止预先构建掩盖旧产物。
+5. 常规检查合并调用并等待完成。仅有独立工作可继续时才后台执行，按预计耗时等待原任务，避免短间隔轮询。遇阻先查原日志，条件变化或需不同证据时再试。独立项继续，受阻项列原因、替代证据和待复验条件。第二遍确认无无关差异。按接入记录交付，不降低要求。
