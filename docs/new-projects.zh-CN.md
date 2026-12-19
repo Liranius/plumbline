@@ -1,6 +1,6 @@
 # 验收新工程与项目知识
 
-[English](new-projects.md) · [安装与恢复](distribution.zh-CN.md) · [快速开始](quickstart.zh-CN.md)
+[English](new-projects.md) · [试装与恢复](verification.zh-CN.md#trial) · [快速开始](quickstart.zh-CN.md)
 
 在 Plumbline 根目录运行。需要 Python 3.10+、Git、Node.js 24.21.0、pnpm 12.4.2 和 Chromium。首次安装应用依赖和浏览器需访问包源。Linux 主机还需 Playwright 的系统依赖。
 

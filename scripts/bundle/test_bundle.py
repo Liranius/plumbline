@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -81,9 +82,9 @@ class SkillTests(unittest.TestCase):
             bundle.install(self.files,self.dest)
         self.scripts = self.dest/bundle.NAMES[0]/'scripts'
 
-    def node(self, name, *args, ok=True):
+    def node(self, name, *args, ok=True, env=None):
         p = subprocess.run(['node',self.scripts/(name+'.mjs'),*args],cwd=self.base,
-                           encoding='utf-8',capture_output=True,timeout=40)
+                           encoding='utf-8',capture_output=True,timeout=40,env=env)
         self.assertEqual(p.returncode == 0,ok,p.stderr)
         return p.stdout
 
@@ -91,10 +92,23 @@ class SkillTests(unittest.TestCase):
         for layout in ('single','workspace','nx'):
             with self.subTest(layout=layout):
                 root = self.base/layout
-                self.node('scaffold',root,'--layout',layout,'--dry-run')
+                plan = json.loads(self.node('scaffold',root,'--layout',layout,'--dry-run'))
+                self.assertEqual(plan['status'], 'planned')
                 self.assertFalse(root.exists())
-                self.node('scaffold',root,'--layout',layout)
+                generated = json.loads(self.node('scaffold',root,'--layout',layout))
+                self.assertEqual(generated, dict(plan, dryRun=False, status='generated'))
                 before = bundle.tree(root)
+                self.assertEqual(generated['validation'], 'not-run')
+                self.assertEqual(generated['files'], sum(not key.startswith('.git/') for key in before))
+                self.assertEqual(generated['application'], '.' if layout == 'single' else 'apps/web')
+                self.assertEqual(generated['skillVersion'], bundle.VERSION)
+                self.assertEqual(generated['standardsVersion'], bundle.SPEC)
+                self.assertEqual(generated['identity'], {'primaryProject': layout, 'repository':'local/'+layout})
+                self.assertEqual(len(generated['schemas']), 3)
+                for key in ['customize','review','schemas']:
+                    self.assertTrue(generated[key])
+                    self.assertFalse(set(generated[key]) - set(before))
+                self.assertEqual(set(generated['scripts']), set(json.loads(before['package.json'])['scripts']))
                 facts = json.loads(self.node('inspect',root))
                 self.assertEqual(facts['layout'],layout)
                 self.assertEqual(facts['problems'],[])
@@ -102,7 +116,12 @@ class SkillTests(unittest.TestCase):
                 self.assertTrue(facts['styleExamples'])
                 self.assertTrue(facts['evidence']['commitMsg'])
                 self.assertEqual(facts['evidence']['record'],bundle.SPEC)
-                self.assertEqual(facts['evidence']['records'][0]['path'],'README.md')
+                record = facts['evidence']['records'][0]
+                self.assertEqual(record['path'], 'README.md')
+                self.assertEqual(record['skillVersion'], bundle.VERSION)
+                readme = before['README.md'].decode()
+                self.assertIn(f'## 工程规范接入记录 {bundle.SPEC}', readme)
+                self.assertIn(f'依据 engineering-standards {bundle.VERSION}。', readme)
                 self.assertEqual(len(facts['e2eSuites']),1)
                 self.assertEqual(facts['e2eSuites'][0]['review'],[])
                 self.assertEqual(json.loads(before['.codex/basic-memory.json'])['basicMemory']['repository'],'local/'+layout)
@@ -128,6 +147,27 @@ class SkillTests(unittest.TestCase):
                 self.assertEqual(before,bundle.tree(root))
                 self.node('scaffold',root,ok=False)
                 self.assertEqual(before,bundle.tree(root))
+
+    def test_scaffold_reads_versions_from_its_own_skill(self):
+        # Simulate a later revision in this test's disposable installation only.
+        entry = self.scripts.parent / 'SKILL.md'
+        original = entry.read_text(encoding='utf-8')
+        revision = f'版本 {bundle.VERSION}，依据 Plumbline 工程规范 {bundle.SPEC}'
+        self.assertEqual(original.count(revision), 1)
+        entry.write_text(original.replace(revision, '版本 9.8.7，依据 Plumbline 工程规范 v3.21'),
+                         encoding='utf-8')
+        root = self.base / 'future'
+        self.node('scaffold', root)
+        record, = json.loads(self.node('inspect', root))['evidence']['records']
+        self.assertEqual((record['version'], record['skillVersion']), ('v3.21', '9.8.7'))
+
+        entry.write_text(original.replace(revision, ''), encoding='utf-8')
+        missing = self.base / 'missing'
+        result = subprocess.run(['node', self.scripts / 'scaffold.mjs', missing],
+                                cwd=self.base, encoding='utf-8', capture_output=True, timeout=40)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('versions in SKILL.md', result.stderr)
+        self.assertFalse(missing.exists())
 
     def without_generation_date(self, raw):
         body, count = re.subn(rb'^\d{4}-\d{2}-\d{2}: Plumbline set the project permalink\.\n',
@@ -314,6 +354,67 @@ class SkillTests(unittest.TestCase):
         self.assertFalse(data['evidence']['commitMsg'])
         self.assertEqual([m['path'] for m in data['members'] if m['kind']=='member'],['apps/web'])
 
+    def test_source_and_installed_inspection_keep_tool_choices_separate_from_coverage(self):
+        app = self.base / 'existing app'
+        shutil.copytree(bundle.ROOT / 'examples' / 'dual-suite', app,
+                        ignore=shutil.ignore_patterns('node_modules', '.git', 'dist'))
+        manifest = app / 'package.json'
+        package = json.loads(manifest.read_text(encoding='utf-8'))
+        package['devDependencies']['@biomejs/biome'] = '2.0.0'
+        package['scripts']['format:check'] = 'biome check apps/web/src'
+        manifest.write_text(json.dumps(package), encoding='utf-8')
+        (app / 'biome.jsonc').write_text('{"formatter":{"enabled":true}}')
+        # An unrelated package outside the workspace cannot satisfy the Vue tool choice.
+        (app / 'docs').mkdir(exist_ok=True)
+        (app / 'docs/package.json').write_text('{"devDependencies":{"oxlint":"1.0.0"}}')
+        before = bundle.tree(app)
+        source = bundle.ROOT / 'skills' / 'engineering-standards' / 'scripts' / 'inspect.mjs'
+        for opts in ([], ['--summary', 'zh'], ['--summary', 'en'], ['--compact']):
+            with self.subTest(args=opts):
+                installed = self.node('inspect', app, *opts)
+                self.assertEqual(installed, subprocess.check_output(
+                    ['node', source, app, *opts], cwd=self.base, encoding='utf-8', timeout=40))
+                if opts == ['--compact']:
+                    brief = json.loads(installed)
+                    self.assertEqual(brief['source'], 'inspect.mjs')
+                    self.assertEqual(brief['gitState']['status'], 'not-repository')
+                    self.assertIn('@biomejs/biome', brief['declaredTools'])
+                    self.assertIn('oxlint', brief['toolReview'])
+                    suite = next(s for s in brief['e2eSuites'] if 'test:keyboard' in s['scripts'])
+                    self.assertEqual(suite['review'], ['typescript', 'eslint', 'forbidOnly'])
+                    continue
+                if opts:
+                    self.assertIn('inspect.mjs', installed)
+                    self.assertIn('@biomejs/biome', installed)
+                    self.assertIn('oxlint', installed)
+                    self.assertIn('typescript, eslint, forbidOnly', installed)
+                    self.assertIn('未执行项目命令' if opts[-1] == 'zh'
+                                  else 'no project commands run', installed)
+                    continue
+                report = json.loads(installed)
+                root = next(m for m in report['members'] if m['kind'] == 'root')
+                self.assertEqual(root['tools']['@biomejs/biome'], '2.0.0')
+                self.assertIn('biome.jsonc', report['configs'])
+                self.assertIn('oxlint', report['toolReview'])
+                self.assertNotIn('eslint', report['toolReview'])
+                self.assertIn('核对依赖 oxlint', report['hints'])
+                suite = next(s for s in report['e2eSuites'] if 'test:keyboard' in s['scripts'])
+                self.assertEqual(suite['review'], ['typescript', 'eslint', 'forbidOnly'])
+        self.assertEqual(before, bundle.tree(app))
+
+    def test_declared_check_is_unverified_until_explicit_execution(self):
+        root = self.base / 'app'
+        root.mkdir()
+        (root / 'package.json').write_text(json.dumps({'scripts': {'lint': 'node check.cjs'}}))
+        (root / 'check.cjs').write_text("require('fs').writeFileSync('ran', 'yes'); process.exit(7)")
+        facts = json.loads(self.node('inspect', root))
+        self.assertIn('lint', facts['members'][0]['scripts'])
+        self.assertIn('未运行', facts['validation'])
+        self.assertFalse((root / 'ran').exists())
+        result = json.loads(self.node('verify', root, 'lint', ok=False))
+        self.assertEqual(result['status'], '失败')
+        self.assertTrue((root / 'ran').exists())
+
     def test_verification_fails_closed(self):
         (self.base/'package.json').write_text(json.dumps({'scripts':{
             'ok':'node -v','bad':'node -e "process.exit(5)"'}}))
@@ -322,6 +423,68 @@ class SkillTests(unittest.TestCase):
         self.assertEqual([r['status'] for r in results],['通过','未运行','失败'])
         self.assertTrue(results[-1]['exit'])
         self.node('verify',self.base,'ok & echo unsafe',ok=False)
+
+    def test_compact_verification_preserves_errors_and_full_logs_outside_target(self):
+        root = self.base/'project'
+        root.mkdir()
+        (root/'package.json').write_text(json.dumps({'scripts': {
+            'ok': 'node probe.cjs', 'bad': 'node probe.cjs fail'}}))
+        (root/'probe.cjs').write_text(
+            "console.log('before'); console.log('a'.repeat(50000));\n"
+            "console.error('warning: check skipped'); console.log('Tests  3 passed | 1 skipped (4)');\n"
+            "if(process.argv[2]) { console.error('src/a.ts:2:1 error TS2322');\n"
+            " console.error('spawn EPERM'); process.exitCode=7; }\n"
+            "for (let i=0;i<10;i++) console.error('warning: repeated '+i);\n"
+            "console.error('cancelled: remaining tasks');\n"
+            "console.log('after');\n", encoding='utf-8')
+        tmp = self.base/'logs'
+        tmp.mkdir()
+        env = dict(os.environ, TEMP=str(tmp), TMP=str(tmp), TMPDIR=str(tmp))
+        # pnpm can initialize its local metadata on the first script invocation.
+        self.node('verify', root, 'ok', env=env)
+        before = bundle.tree(root)
+        stdout = self.node('verify', '--compact', root, 'bad', 'missing', 'ok', ok=False, env=env)
+        self.node('verify', root, '--compact', 'ok & echo unsafe', ok=False, env=env)
+        bad, missing, ok = map(json.loads, stdout.splitlines())
+        self.assertLess(len(stdout), 6000)
+        self.assertEqual([bad['status'], missing['status'], ok['status']], ['失败','未运行','通过'])
+        self.assertNotEqual(bad['exit'], 0)
+        self.assertIsNone(missing['exit'])
+        self.assertNotIn('log', missing)
+        self.assertEqual(ok['exit'], 0)
+        self.assertIn('TS2322', str(bad['diagnostics']))
+        self.assertEqual(bad['possibleBlocker'], 'EPERM')
+        self.assertNotIn('possibleBlocker', ok)
+        self.assertIn('cancelled', ok['notices'])
+        self.assertGreater(ok['signals'], len(ok['diagnostics']))
+        self.assertIn('skipped', str(ok['summaries']))
+        self.assertEqual(ok['scope'], 'script exit only')
+        self.assertNotEqual(ok['log'], bad['log'])
+        for result in (bad, ok):
+            log = Path(result['log'])
+            self.assertTrue(log.resolve().is_relative_to(tmp))
+            text = log.read_text(encoding='utf-8')
+            for expected in ('before', 'a'*50000, 'warning: check skipped', 'warning: repeated 9', 'after'):
+                self.assertIn(expected, text)
+        self.assertEqual(before, bundle.tree(root))
+
+    def test_compact_verification_refuses_project_local_logs_and_reports_spawn_error(self):
+        root = self.base/'app'
+        root.mkdir()
+        (root/'package.json').write_text(json.dumps({'scripts':{'probe':'node -v'}}))
+        before = bundle.tree(root)
+        env = dict(os.environ, TEMP=str(root), TMP=str(root), TMPDIR=str(root))
+        self.node('verify', root, '--compact', 'probe', ok=False, env=env)
+        self.assertEqual(before, bundle.tree(root))
+        proc = subprocess.run([shutil.which('node'), self.scripts/'verify.mjs', root, 'probe','--compact'],
+                              env={**os.environ, 'PATH':str(self.base/'empty'), 'TEMP':str(self.base),
+                                   'TMPDIR':str(self.base), 'TMP':str(self.base)},
+                              capture_output=True, encoding='utf-8', timeout=20)
+        self.assertNotEqual(proc.returncode, 0)
+        item = json.loads(proc.stdout)
+        # On Windows cmd may start but cannot resolve pnpm.
+        self.assertIn(item['status'], ('失败', '外部条件阻塞'))
+        self.assertTrue(item['reason'] if item['status']=='外部条件阻塞' else item['exit'])
 
     def test_backup_and_repeat(self):
         local = self.dest/bundle.NAMES[0]/'local.txt'
@@ -408,9 +571,13 @@ class SkillTests(unittest.TestCase):
         with redirect_stdout(StringIO()):
             bundle.build(second)
         self.assertEqual(self.archive.read_bytes(), second.read_bytes())
+        # A digest in a historical section cannot identify the current candidate.
+        expected = f'**{bundle.DEFAULT_ARCHIVE.name}** · SHA-256 `{bundle.digest(self.payload)}`'
         for suffix in ('.md', '.zh-CN.md'):
             page = bundle.ROOT / 'docs' / ('release-candidate' + suffix)
-            self.assertIn(bundle.digest(self.payload), page.read_text(encoding='utf-8'))
+            intro = page.read_text(encoding='utf-8').partition('\n## ')[0]
+            self.assertEqual([line for line in intro.splitlines() if 'SHA-256' in line], [expected],
+                             page.name)
         with ZipFile(second) as z:
             self.assertTrue(all(entry.compress_type == ZIP_STORED for entry in z.infolist()))
             self.assertEqual({k.split('/')[0] for k in z.namelist()},

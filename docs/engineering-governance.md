@@ -1,12 +1,14 @@
 # Plumbline 源码仓库治理
 
-本仓库采用工程规范 v1.18，对照仓内 engineering-standards 1.1.2。适用范围为仓库治理、Node 工具、Python 分发脚本和验证材料。根目录是私有开发工具包，`pnpm-workspace.yaml` 仅保存安装策略。三个 Vue 样例独立安装，保留各自的清单、锁文件、治理记录和故意缺口。根包不承担 Vue、Stylelint、Vitest、Vite 构建或 Nx 编排。相关前端检查在隔离的示例工程内执行。
+本仓库采用工程规范 v1.18，对照仓内 engineering-standards 1.1.5。适用范围为仓库治理、Node 工具、Python 分发脚本和验证材料。根目录是私有开发工具包，`pnpm-workspace.yaml` 仅保存安装策略。三个 Vue 样例独立安装，保留各自的清单、锁文件、治理记录和故意缺口。根包不承担 Vue、Stylelint、Vitest、Vite 构建或 Nx 编排。相关前端检查在隔离的示例工程内执行。
+
+维护用户入口、首版规划或验收规则前，先读[产品定位与核心交付物](knowledge/decisions/product-scope.md)。用户通过 AI 主动调用工程 Skill。指南验证开发者能否安装、委托和判断结果，工程验收独立验证脚本和样例。
 
 ## 开始维护
 
 准备 Git、Python 3.10+、fnm。可在 Windows 用 `winget install Schniz.fnm` 安装 fnm，在 macOS 用 `brew install fnm`。PowerShell 配置使用 `fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression`，Bash 使用 `eval "$(fnm env --use-on-cd --shell bash)"`。
 
-在仓库根目录执行以下命令。只使用诊断工具时，仍按[快速开始](quickstart.zh-CN.md)准备 Git 和 Node。
+在仓库根目录执行以下命令。核验安装包、命令行或样例时，按[维护者复验指南](verification.zh-CN.md)准备环境。
 
 ```sh
 fnm install 24.21.0
@@ -69,9 +71,33 @@ git diff --check
 
 ## 复核记录
 
+2026-12-20，复核 `bcc07bef` 至本地 [1.1.5 候选](release-candidate.zh-CN.md)的待提交变更。对照[产品定位](knowledge/decisions/product-scope.md)、[安装渠道](knowledge/decisions/skill-installation.md)和[样例边界](knowledge/decisions/example-boundary.md)及其来源，保留原决定。核对七份规范、两套 Skill 的快照与许可、双语指南和历史对照包。候选清单首段须匹配本次构建的文件名及摘要，链接检查排除本地验收目录。安装渠道与实际加载、真人验收和拟发布提交的双平台复验仍待开展。未推进合入基点，候选内容变更或准备合入时再核对。
+
+2026-12-20，复核 `bcc07bef` 至本轮未提交的[首轮存量安排](planning/first-release.md#human)。依据维护者决定和[主持指南](human-evaluation.zh-CN.md#prepare)，记录等待项目所有者正式恢复开发、核实原有保障并跟进首项实际功能的安排。项目细节仅保存在本地，沿用[原判据](planning/first-release.md#criteria)。未启动真人验收，未推进合入基点。恢复开发或任务范围变化时再核实。
+
+2026-12-20，复核 `bcc07bef` 至本轮未提交的[首版判据](planning/first-release.md#criteria)、双语主持指南、记录模板、候选清单及指南测试。依据[产品定位](knowledge/decisions/product-scope.md)和[安装渠道](knowledge/decisions/skill-installation.md)核对[使用证据与版本分段](human-evaluation.zh-CN.md#evidence)。区分发现、实际使用与要求落实，记录会话背景和跨版本协助，首轮优先评估 1.1.5。未开展真人验收，未推进合入基点。目标版本、证据规则或判定方式调整时再复核。
+
+2026-12-19，复核 `bcc07bef` 至本轮未提交的真人验收方案、双语验收文档、空白记录与指南测试。按维护者确认的五项调整补充[产品定位](knowledge/decisions/product-scope.md)，核对[首版判据](planning/first-release.md#criteria)、[首轮流程](human-evaluation.zh-CN.md)及[安装渠道](knowledge/decisions/skill-installation.md)的版本边界。分别记录自然发现、实际调用、后续工作和价值判断，样例复验继续独立。检查双语入口、开场提问与模板结构，未开展真人验收，未推进合入基点。后续变更验收口径或取得真实任务证据时再复核。
+
+2026-12-19，复核 `bcc07bef` 至本轮未提交的双语首页、[效果对比](comparison.zh-CN.md#existing)和指南测试。依据[产品定位](knowledge/decisions/product-scope.md)与[样例边界](knowledge/decisions/example-boundary.md)，对照存量任务起点、四组委托记录和五个入口的工程复验记录。两种语言都在展示结果前说明合成项目及预设缺口，紧接旧构建漏检说明 1.1.5 的工程证据及尚未重跑的 AI 对照。两项新增测试在修改前失败、修改后通过。未推进合入基点。更换任务样本或取得新版本模型证据时再复核。
+
+2026-12-19，复核 `bcc07bef` 至本轮未提交的双语首页、[效果对比](comparison.zh-CN.md)、快速开始、首版规划、候选验收目标和指南测试。依据[产品定位](knowledge/decisions/product-scope.md)核对首页顺序、委托任务和证据范围。1.1.3 新建与存量四组分开，1.1.5 仅列工程复验。[安装渠道](knowledge/decisions/skill-installation.md)与[样例边界](knowledge/decisions/example-boundary.md)不变。核对两种语言的用量、文件数、案例入口与链接。未开展新版真人验收，未推进合入基点。更新实验版本、比较条件或验收目标时再复核。
+
+2026-12-19，复核 `bcc07bef` 至 1.1.5 的存量浏览器入口和 Skill 执行指引。依据[前端命令契约](../standards/frontend/通用规范.md#commands)及[样例边界](knowledge/decisions/example-boundary.md)，保留样例原件，在临时副本验证五个独立入口、构建失败传播、恢复及二次接入。与[产品定位](knowledge/decisions/product-scope.md)和[安装渠道](knowledge/decisions/skill-installation.md)一致。未改变验证器、知识绑定和工具要求，未推进合入基点。独立入口、任务依赖或缓存策略变化时再复核。
+
+2026-12-19，复核 `bcc07bef` 至当前未提交的 1.1.4 分发与验证改动。对照[产品定位](knowledge/decisions/product-scope.md)、[安装渠道](knowledge/decisions/skill-installation.md)和[样例边界](knowledge/decisions/example-boundary.md)的来源。精简输出供主动调用的 AI 使用，保留完整诊断、默认日志、双语摘要与同级配套目录。样例仅在临时副本验证。保留 1.1.3 作为对照基线。模型用量未复验，不据输出字节数声明节省。未推进合入基点。执行入口、验收范围或知识绑定方式变化时再复核。
+
+2026-12-18，复核 `bcc07bef` 至当前未提交的新建工程版本修正。核对[安装渠道](knowledge/decisions/skill-installation.md)的同级资源要求，保持两套 Skill 配套。三种布局从源码和候选包生成后均读回工程 Skill 1.1.3 和规范 v1.18。独立安装副本另验版本变化和声明缺失。修订[产品定位](knowledge/decisions/product-scope.md)，记录维护者确认的首页顺序和真人验收前置条件。原[样例边界](knowledge/decisions/example-boundary.md)不变。未推进合入基点，版本声明格式、生成流程或验收次序变化时再复核。
+
+2026-12-18，复核 `bcc07bef` 至当前未提交的产品定位与指南变更。核对[产品定位](knowledge/decisions/product-scope.md)的五项来源、[安装渠道](knowledge/decisions/skill-installation.md)和[样例边界](knowledge/decisions/example-boundary.md)。维护者确认开发者通过 AI 委托工程任务，原手动操作验收移至维护者指南。安装配套关系和样例反例保持不变。全文检索读回新决定，双语指南测试和双套件离线复验通过。新版真人使用仍未验证，未推进合入基点。交付范围、用户入口或验收目标变化时再复核。
+
+2026-12-18，复核 `bcc07bef` 至当前未提交的安装指南变更。根据维护者决定新增[按编程助手选择安装渠道](knowledge/decisions/skill-installation.md)，核对首页、安装指南和生成器的同级依赖。本地候选包在临时目录通过单包预览，未写入目标。其他助手的实际加载仍待验证。复查[样例反例](knowledge/decisions/example-boundary.md)的七项来源，维持原决定。未推进合入基点，安装器行为或生成器依赖变化时再复核。
+
+2026-12-17，检查 `bcc07bef` 至当前未提交的入口与诊断改动。全库及增量复核命中[保留样例反例](knowledge/decisions/example-boundary.md)。核对七项来源，验收指南新增的是静态摘要出处，反例及修复条件不变。双套件验证了漏检、修复拦截与恢复，三种存量布局第二遍均零改动。维持原决定。未推进合入基点，诊断范围或样例变化时再复核。
+
 2026-12-15，基于 `3dc92bc` 工作区建立根级治理。核对[保留样例反例](knowledge/decisions/example-boundary.md)的七项来源及验收目的。待本次变更合入后按实际提交记录远端门禁结果。此次未设置已合入的语义复核基点。
 
-- **本地工程检查**。Node 24.21.0、pnpm 12.4.2。Windows 与 WSL Ubuntu 22.04 均通过冻结安装、格式、Lint、32 项 Node 测试、31 项 Python 测试和根提交验收。Linux 在临时 Git 副本完成，结束时工作区干净。快照覆盖 7 份规范与 69 个 Skill 文件，Windows 生成的 ZIP 摘要与[候选清单](release-candidate.zh-CN.md)一致。
+- **本地工程检查**。Node 24.21.0、pnpm 12.4.2。Windows 与 WSL Ubuntu 22.04 均通过冻结安装、格式、Lint、32 项 Node 测试、31 项 Python 测试和根提交验收。Linux 在临时 Git 副本完成，结束时工作区干净。快照覆盖 7 份规范与 69 个 Skill 文件，Windows 生成的 ZIP 摘要与[候选清单](release-candidate.zh-CN.md)中的 1.1.2 记录一致。
 - **失败与恢复**。在独立副本验证过期锁、越界 Node、无效源码、未用变量、未定义名称及非末尾非法提交被拒绝，恢复后通过。单独检查部分暂存、改名、删除、无匹配和样例隔离。双套件在 Chromium 复现预设漏检、拦截和恢复，三个存量布局第二次接入均无改动。
 - **生成工程**。Windows 复用 pnpm 和 Chromium 离线缓存，单包、工作区和 Nx 均通过生产交互、故障注入、恢复、真实提交和知识历史检查。Nx 另验缓存命中与失效。三种布局未启用可选的真实知识服务，以下服务验收针对 Plumbline 本身。
 - **知识**。Windows 上 Basic Memory 0.24.1 暴露 27 个工具，启动诊断、真实检索、空结果回退及新进程读回通过。两个临时 Git 副本分别读写探针，彼此不可见，错配缓存被拒绝。Codex CLI 识别到服务。新对话自动使用和长期召回尚未验收。

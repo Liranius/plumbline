@@ -1,53 +1,86 @@
 # Plumbline
 
-[English](README.md) · [快速开始](docs/quickstart.zh-CN.md) · [适用范围](docs/scope.zh-CN.md) · [验收示例](docs/acceptance.zh-CN.md) · [首版候选](docs/release-candidate.zh-CN.md)
+[English](README.md) · [快速开始](docs/quickstart.zh-CN.md) · [安装指南](docs/distribution.zh-CN.md#install) · [适用范围](docs/scope.zh-CN.md)
 
-**Plumbline 帮助开发者和 AI 编程助手约定项目怎样才算交付，并用实际检查验证这些约定。** 面向独立开发者、负责代码审查的工程师和小团队负责人。可以从接手一个已有项目开始，也可以用同一套规范新建工程。
+**Plumbline 是一套可以直接交给 AI 编程助手执行的工程规范。** 用 `$engineering-standards` 为已有项目补齐工程保障，或从零创建 Vue 3 项目。让助手说明改了什么、怎么验证、还有哪些风险。
 
-比如接手一个能构建的 Vue 工作区时，应用用到的依赖可能只声明在仓库根目录。AI 也可能新增了一组测试，原有检查却没有覆盖新目录。先查清哪些要求已经落实，再选择要补的部分，验证改动并把理由留给下一位维护者。
+适用于 Vue 3、Vite、TypeScript 和 pnpm，支持单包、工作区和 Nx。混合仓库只覆盖仓库治理和 Vue 部分。
 
-首版支持 Vue 3、Vite、TypeScript 和 pnpm 的单包、工作区及 Nx 工程。混合仓库关注仓库治理和 Vue 部分。[查看适用范围与限制](docs/scope.zh-CN.md)。
+## 安装 Plumbline
 
-## 从自己的项目开始
+按助手选一条路径。装过或不确定时先[检查已有副本](docs/distribution.zh-CN.md#install)。以下方式从 GitHub 默认分支安装，版本随分支更新。
 
-如果编程助手已经加载 [engineering-standards](skills/engineering-standards/SKILL.md)，在**目标项目**里发送这段话。
+**Codex 用户**直接把这段话发给 Codex。
 
-> 请用 engineering-standards 对当前项目做只读工程检查。先列出最影响交付的风险、文件依据和还没验证的部分，建议最小改动。不要安装依赖、运行项目脚本或修改文件。
+> 请用 `$skill-installer` 安装 GitHub 上的 `Liranius/plumbline`。先检查项目和用户级 Skill 目录。若已有同名项，列出路径和版本，仅复用来源一致、未经修改且配套的唯一一组，其余情况停下说明。两项都没有时，从同一提交一次安装 `skills/engineering-standards` 和 `skills/basic-memory-setup` 到用户级 Skill 目录，核对两者同级。不要改项目。
 
-还没有安装 Skill 时，可以[直接检查自己的仓库](docs/quickstart.zh-CN.md#your-project)，也可以先[安装两套 Skill](docs/distribution.zh-CN.md)。工程诊断需要明确发起。接入后，项目按自己的脚本和 CI 配置执行检查。助手不会仅因安装了 Skill 就在每次合并前自动复查。
+**其他受支持的助手**使用 [Vercel Skills CLI](docs/distribution.zh-CN.md#vercel)。在交互式终端运行以下命令。这里以 Claude Code 为例，使用其他助手时先把 `claude-code` 换成[对应的助手标识](https://github.com/vercel-labs/skills/blob/v1.11.0/docs/agents.md)。若提示覆盖，请取消。
 
-## 按任务选择入口
+```sh
+npx skills@1.11.0 add Liranius/plumbline/skills --skill engineering-standards --skill basic-memory-setup -a claude-code -g --copy
+```
 
-| 我想做什么 | 从哪里开始 | 能得到什么 |
+两种方式都会安装工程 Skill 和新建项目所需的配套组件 `basic-memory-setup`。日常只需调用工程 Skill。
+
+## 立即使用
+
+重启 Codex 或刷新助手的 Skill 列表，[确认加载](docs/distribution.zh-CN.md#loaded)后选择一段发给助手。Codex 使用 `$engineering-standards`，其他助手按名称选择该 Skill。
+
+**为已有项目接入规范**
+
+> 请用 `$engineering-standards` 为当前项目接入工程规范。保留已有业务和有效配置，先说明最值得改的一项和验证办法。等我确认范围后再修改，并报告实际验证结果。
+
+**创建 Vue 3 项目**
+
+> 请用 `$engineering-standards` 在新的 `reader` 目录创建 Vue 3 单包项目。先预览，等我确认路径和布局后再生成。完成后告诉我构建和测试的结果。
+
+<a id="comparison"></a>
+
+## 相比直接委托 AI，Plumbline 多做了什么？
+
+我们把公开的 Nx 示例改造成一个合成项目，模拟接手一款已有 Vue 前端、API 和独立浏览器测试的书签应用。两份副本的业务代码、配置和预设缺口相同。
+
+我们请同一个模型完善工程基础，保留业务和有效配置，其中一次指定使用 Plumbline 1.1.4。两份交付都能构建，鼠标和键盘都能操作收藏按钮。
+
+**如果下一次改动引入错误，项目会拦住吗？** 我们在两份交付的副本上分别试了相同的改动。
+
+| 后续开发中的情况 | 直接委托 AI | 使用 Plumbline 1.1.4 |
 | --- | --- | --- |
-| 确定团队的交付要求 | [工程规范](standards/README.md) · [条款映射](docs/standards-map.md) | 查看仓库、应用和工具链要求，区分必选项、适用条件与验收方法 |
-| 让 AI 整改已有项目 | [接入与验收](docs/quickstart.zh-CN.md#adopt) · [存量样例](docs/quickstart.zh-CN.md#existing-projects) | 按选定范围合并配置，保留现有约定，复验同一错误能否被拦截 |
-| 为下次接手留下依据 | [basic-memory-setup](skills/basic-memory-setup/SKILL.md) · [项目知识](docs/quickstart.zh-CN.md#knowledge) | 绑定仓库、记录决定与来源，来源变化时列出待复核项 |
-| 从空目录开始 | [模板](skills/engineering-standards/assets/) · [生成与预览](docs/quickstart.zh-CN.md#new-project) | 选择单包、pnpm 工作区或 Nx，生成工程并验收 |
-| 对照完整实现 | [Vue 单包](https://github.com/Liranius/vue-baseline/tree/b8564ebb949a4412e67cba5e643eb52c16c452e8) · [Nx 工作区](https://github.com/Liranius/vue-nest-baseline/tree/e5d536e914efb2abe10fd72bb307f8bae3060eaf) | 查看独立维护的固定版本，比较脚本、配置和工程边界 |
-| 核实工具的结论 | [验收示例](docs/acceptance.zh-CN.md) · [新建工程验收](docs/new-projects.zh-CN.md) | 对照通过、预期失败和恢复后的证据 |
+| 改坏收藏按钮，重新构建后跑测试 | 发现故障 | 发现故障 |
+| 调试后留下只运行一项测试的 `test.only` | 拦截 | 拦截 |
+| 浏览器测试漏写 `await` | 拦截 | 拦截 |
+| Node 版本不符合项目要求 | 仍能安装和构建 | **拒绝安装和构建** |
+| 待提交代码里留有 `debugger` | 未配置提交检查 | **提交钩子拦截** |
+| 提交信息不符合约定 | 未配置消息检查 | **消息钩子拦截** |
 
-## 用样例试一次
+使用 Plumbline 后，前端应用还在自己的依赖清单里声明了 Vue 和 Vue Router。直接委托的版本仍依赖根目录提供这两个包。
 
-准备 Git 和 Node.js 24.21.0，在 **Plumbline 源码根目录**运行。这里应同时看到 `skills/`、`examples/` 和 `verification/`。只读检查无需安装依赖。
+**两份交付都有遗漏。** 保留旧构建、改坏按钮后单独运行端到端测试（E2E），两边都误报通过。
 
-```sh
-node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summary zh
-```
+后续候选版 1.1.5 补充了独立 E2E 入口必须验证当前源码的要求。五个示例入口均通过工程复验。尚未用 1.1.5 重跑 AI 交付对照。
 
-试着判断能否放心合并新加的键盘测试。找到 `test:keyboard` 的 `typescript, eslint, forbidOnly` 三项提示，按[快速开始](docs/quickstart.zh-CN.md#walkthrough)核对风险。在准备好 pnpm 12.4.2、网络和 Chromium 系统库后，可以进一步验证修复。
+| 本次投入 | 直接委托 AI | 使用 Plumbline 1.1.4 |
+| --- | ---: | ---: |
+| 耗时（分:秒） | 9:32 | 11:35 |
+| 未缓存输入 Token | 43,773 | 95,006 |
+| 总 Token（含缓存输入） | 2,570,219 | 6,107,283 |
+| 新增或修改的文件数 | 10 | 35 |
 
-```sh
-node verification/dual-suite.mjs --install-browser
-```
+这次多用约 2 分钟，也多了需要审阅和维护的配置。长期维护时，可以先看团队是否需要这些自动检查。只做一次小改动时，可以把委托范围限定在相关风险上。
 
-实验只改临时副本。末行 `PASS` 表示按预期复现了漏检、拦截和恢复。原样例仍保留缺口。
+每种方式各一次，耗时含环境排障。总 Token 不能直接换算费用。[查看存量接入实测](docs/comparison.zh-CN.md#existing) · [新建书单应用](docs/comparison.zh-CN.md#new-project) · [旧构建问题与 1.1.5 的复验范围](docs/comparison.zh-CN.md#limits)
 
-## 维护与分发
+## 为什么这样做
 
-修改 Plumbline 源码前，先读[仓库治理与验收](docs/engineering-governance.md)和 [Agent 操作约定](AGENTS.md)。根目录执行 `pnpm install --frozen-lockfile`、`pnpm hooks:install` 和 `pnpm check`。根级工具只服务于维护工作，使用只读诊断仍然无需安装依赖。
+团队约定要能落实到每个应用和测试目录。Plumbline 让助手先核对项目已有的做法，再按约定合并配置，并把静态发现、规范要求、文件复核和实际运行的结果分开说明。开发者可以据此决定哪些改动值得保留。
 
-本仓库维护公开规范、配套 Skill、工具、模板和验收材料。参考工程各自维护。源码含样例和验证脚本，Skill ZIP 只含两套 Skill 及清单。见[打包、备份与恢复](docs/distribution.zh-CN.md)及[首版候选清单](docs/release-candidate.zh-CN.md)。Skill 1.1.2、规范 v1.18 和产品发行版分别编号。
+工程 Skill 需要主动调用。日常自动检查由项目脚本和 CI 执行。
+
+## 深入阅读
+
+- [按任务使用 Plumbline](docs/quickstart.zh-CN.md) · [只读检查与报告示例](docs/quickstart.zh-CN.md#your-project)
+- [安装、升级与恢复](docs/distribution.zh-CN.md) · [支持范围和限制](docs/scope.zh-CN.md)
+- [工程规范全文](standards/README.md) · [条款与适用条件](docs/standards-map.md)
 
 ## 许可
 

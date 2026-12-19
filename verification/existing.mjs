@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { dependencyChanges } from '../skills/engineering-standards/scripts/adoption.mjs';
@@ -97,17 +106,38 @@ function validate(report, layout, fixed) {
 
 // This is a fixture adapter, not a general-purpose project writer. All input
 // paths come from the built-in layouts, and the knowledge file is never written.
+function buildBeforeBrowser(pkg, task, runner) {
+  const command = 'pnpm run build && ' + runner;
+  if (pkg.scripts[task] === command) return;
+  assert.equal(pkg.scripts[task], runner, 'Review the existing browser entry: ' + task);
+  pkg.scripts[task] = command;
+}
+
+function writeChanged(root, path, data) {
+  const text = JSON.stringify(data, null, 2) + '\n';
+  if (text !== read(root, path)) writeFileSync(join(root, path), text);
+}
+
 export function adaptExample(root, layout, report) {
   const changes = dependencyChanges(report);
   if (layout === 'workspace') {
     assert.equal(changes.length, 0);
+    const pkg = JSON.parse(read(root, 'package.json'));
+    buildBeforeBrowser(pkg, 'test:e2e', 'playwright test');
+    buildBeforeBrowser(
+      pkg,
+      'test:keyboard',
+      'playwright test --config apps/web/e2e/playwright.config.ts',
+    );
     applyRepair(root);
+    writeChanged(root, 'package.json', pkg);
     return false;
   }
   const nx = layout === 'nx';
   const config = nx ? 'apps/web-e2e/playwright.config.mts' : 'playwright.config.ts';
   const manifest = nx ? 'apps/web/package.json' : 'package.json';
   const data = JSON.parse(read(root, manifest));
+  if (!nx) buildBeforeBrowser(data, 'test:e2e', 'playwright test');
   for (const { path, name, version } of changes) {
     assert.equal(path, nx ? 'apps/web' : '.');
     assert(['vue', 'vue-router', 'pinia'].includes(name));
@@ -124,12 +154,26 @@ export function adaptExample(root, layout, report) {
     '',
     'The application declares its runtime imports in [' + manifest + '](../' + manifest + ').',
     'The [browser suite](../' + config + ') rejects focused tests in CI.',
+    nx
+      ? 'The Nx browser target depends on the web build.'
+      : 'The browser script builds the application first.',
     'Preserve the current knowledge binding even without a remote.',
     '',
   ].join('\n');
   assert(record.includes('\n## History\n'));
   if (record.includes(decision)) assert(record.includes(note), 'Review the existing decision');
-  if (changes.length) writeFileSync(join(root, manifest), JSON.stringify(data, null, 2) + '\n');
+  if (nx) {
+    // Both CI and developers can invoke this target without the root wrapper.
+    const path = 'apps/web-e2e/project.json';
+    const project = JSON.parse(read(root, path));
+    const e2e = project.targets.e2e;
+    const build = { projects: [data.name], target: 'build' };
+    e2e.dependsOn ??= [];
+    if (!e2e.dependsOn.some((d) => d.target === 'build' && d.projects?.includes(data.name)))
+      e2e.dependsOn.push(build);
+    writeChanged(root, path, project);
+  }
+  writeChanged(root, manifest, data);
   if (updated !== original) writeFileSync(join(root, config), updated);
   if (!record.includes(decision))
     writeFileSync(
@@ -181,7 +225,69 @@ function rootFailure(root, layout) {
   );
 }
 
-async function check(root, layout) {
+// Exercise the public entry itself. Running "check" or "build" between the
+// mutation and the browser command would hide a dependency on stale assets.
+async function browserEntry(root, layout, args, title, pass) {
+  const web = layout === 'single' ? root : join(root, 'apps/web');
+  const dist = join(web, 'dist');
+  const index = join(dist, 'index.html');
+  const run = (port) => command(root, 'pnpm', args, { port, allowFailure: true });
+  const expectPass = ({ code, output }) => {
+    assert.equal(code, 0, output);
+    assert(output.includes(title) && /\b1 passed\b/.test(output), output);
+    assert(existsSync(index), 'Missing production entry after ' + args.join(' '));
+    if (layout === 'nx' && args[0] === 'run') assert(output.includes('--skip-nx-cache'), output);
+  };
+  if (pass === 1) {
+    // Only the disposable fixture's generated dist may be removed.
+    assert.equal(dirname(root), realpathSync.native(tmpdir()));
+    assert.equal(realpathSync.native(dist), dist);
+    rmSync(dist, { recursive: true });
+  }
+  expectPass(run(await freePort()));
+  if (pass === 2) return;
+
+  const counter = layout === 'workspace';
+  const port = await freePort();
+  inject(
+    join(web, 'src/App.vue'),
+    (s) =>
+      counter ? s.replace('count++', 'count += 0') : s.replace('saved = true', 'saved = false'),
+    () => {
+      const result = run(port);
+      if (!pass) {
+        expectPass(result);
+        console.log('  ' + args.join(' ') + ' · stale build missed as expected');
+        return;
+      }
+      const { code, output } = result;
+      assert(code > 0 && output.includes(title) && /\b1 failed\b/.test(output), output);
+      assert(
+        output.includes('toBeVisible') && output.includes(counter ? 'Count 1' : 'Saved'),
+        output,
+      );
+    },
+  );
+  if (!pass) return;
+  expectPass(run(await freePort()));
+
+  const buildPort = await freePort();
+  inject(
+    join(web, 'src/main.ts'),
+    (s) => s + "\nimport './missing-browser-build-probe';\n",
+    () => {
+      const { code, output } = run(buildPort);
+      assert(code > 0 && output.includes('missing-browser-build-probe'), output);
+      assert(!output.includes(title) && !/Running \d+ tests? using/.test(output), output);
+    },
+  );
+  expectPass(run(await freePort()));
+  console.log(
+    '  ' + args.join(' ') + ' · cold build, stale assets, failed build and recovery passed',
+  );
+}
+
+async function check(root, layout, pass) {
   const nx = layout === 'nx';
   const workspace = layout === 'workspace';
   if (nx) {
@@ -200,15 +306,21 @@ async function check(root, layout) {
     if (nx) assert(result.output.includes('preserve the book id'), result.output);
   }
   for (const task of workspace ? ['test:e2e', 'test:keyboard'] : ['test:e2e']) {
-    const { output } = command(root, 'pnpm', ['run', task], { port: await freePort() });
     const title = workspace
       ? task === 'test:e2e'
         ? 'click increments'
         : 'keyboard increments'
       : 'save a book';
-    assert(output.includes(title) && /\b1 passed\b/.test(output), output);
-    if (nx) assert(output.includes('--skip-nx-cache'), output);
+    await browserEntry(root, layout, ['run', task], title, pass);
   }
+  if (nx)
+    await browserEntry(
+      root,
+      layout,
+      ['exec', 'nx', 'run', '@reader/web-e2e:e2e', '--skip-nx-cache', '--output-style=static'],
+      'save a book',
+      pass,
+    );
 }
 
 async function run(root, layout, values) {
@@ -219,10 +331,8 @@ async function run(root, layout, values) {
   const before = inspect(false);
   validate(before, layout, false);
   install(root, values);
-  if (layout !== 'workspace') {
-    await check(root, layout);
-    focusedProbe(root, layout, false);
-  }
+  await check(root, layout, 0);
+  if (layout !== 'workspace') focusedProbe(root, layout, false);
   assert.deepEqual(state(root), initial);
   let previous = initial;
   for (const pass of [1, 2]) {
@@ -240,12 +350,22 @@ async function run(root, layout, values) {
     const diff = changed(previous.files, adapted.files);
     const expected =
       layout === 'workspace'
-        ? ['tsconfig.json', 'eslint.config.mjs', 'apps/web/e2e/playwright.config.ts', governance]
+        ? [
+            'package.json',
+            'tsconfig.json',
+            'eslint.config.mjs',
+            'apps/web/e2e/playwright.config.ts',
+            governance,
+          ]
         : [
             'pnpm-lock.yaml',
             governance,
             ...(layout === 'nx'
-              ? ['apps/web/package.json', 'apps/web-e2e/playwright.config.mts']
+              ? [
+                  'apps/web/package.json',
+                  'apps/web-e2e/playwright.config.mts',
+                  'apps/web-e2e/project.json',
+                ]
               : ['package.json', 'playwright.config.ts']),
           ];
     assert.deepEqual(diff, pass === 1 ? expected.sort() : []);
@@ -275,7 +395,7 @@ async function run(root, layout, values) {
       if (layout !== 'workspace') focusedProbe(root, layout, true);
       rootFailure(root, layout);
     }
-    await check(root, layout);
+    await check(root, layout, pass);
     assert.deepEqual(state(root), adapted);
     previous = adapted;
     console.log(

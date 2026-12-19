@@ -1,191 +1,84 @@
-# Quick start · Taking over an existing project
+# Quick start
 
-[简体中文](quickstart.zh-CN.md) · [Plumbline](../README.md) · [Scope](scope.md) · [Acceptance examples](acceptance.md)
+[简体中文](quickstart.zh-CN.md) · [Plumbline](../README.md) · [Installation](distribution.md#install) · [Scope](scope.md)
 
-Pick one path. You need Git and Node.js 24.21.0. Read-only inspection needs no project dependencies.
+<a id="start"></a>
 
-- **Review your project** → [Ask an agent or run the inspector](#your-project) to decide what to change.
-- **Try a complete example first** → [Review a proposed merge](#walkthrough) using a trusted copy of the Plumbline source. The standalone Skills ZIP omits the examples.
-- **Other tasks** → [Adopt selected changes](#adopt), [record decisions](#knowledge), [compare existing layouts](#existing-projects) or [generate a project](#new-project).
+## Start in your assistant
 
-**Get the source.** Skip this if you already have trusted source or use only the installed Skills. Otherwise run this in the **parent directory of your project**, then open the directory for your chosen path.
+[Check for existing copies](distribution.md#install). Use the [built-in installer](distribution.md#codex) in Codex or the [Vercel Skills CLI](distribution.md#vercel) for other supported assistants. [Confirm discovery](distribution.md#loaded), then invoke `$engineering-standards` explicitly in Codex or select it by name in your assistant. Installation does not turn on automatic reviews.
 
-```sh
-git clone https://github.com/Liranius/plumbline.git
-```
+Ask your assistant to check the [project environment](scope.md#requirements). Start in the repository root for an existing project or in the intended parent directory for a new one.
 
-<a id="your-project"></a>
-
-## Start inside your repository
-
-**With an agent.** Open your project and check that your assistant can find `engineering-standards`. If needed, follow the [distribution guide](distribution.md) to verify and install both Skills under the directory your assistant actually reads. The `.trial/skills` directory is for local trials. You can also skip installation and use the command below.
-
-> Use engineering-standards for a read-only review. Check whether each app declares the dependencies it uses, whether delivery checks cover the active test suites and whether project decisions conflict. Rank the findings by impact. Cite files, suggest minimal changes and identify what remains unverified. Do not install dependencies, run project scripts or edit files.
-
-**From a terminal.** Suppose your project and `plumbline` share a parent directory. Stay at **your project root**. The quoted path points to Plumbline and `.` selects the current project for inspection. For a different layout, replace the quoted path with the absolute path to the script.
-
-```sh
-node "../plumbline/skills/engineering-standards/scripts/inspect.mjs" . --summary en
-```
-
-The inspector reads files and Git metadata in scope without loading project configuration code. Exit `0` means the inspection completed. Read each `Review` list and trace the calls before drawing conclusions. For example, an app may build with dependencies available at the workspace root. Compare its direct imports with its own `package.json`.
-
-Omit `--summary en` for JSON. Check `runtimeDependencies` for application imports, `e2eSuites[].review` and `unmatchedE2E` for test coverage clues and `evidence.records` for earlier decisions. An empty `problems` array means no read or parse issues were recorded. Review local paths and Git data before sharing.
+[Apply standards](#adopt) · [Create a project](#new-project) · [Review without edits](#your-project) · [Carry decisions forward](#knowledge)
 
 <a id="adopt"></a>
 
-### Choose one change and ask for evidence
+## Apply standards to an existing project
 
-Use the [clause map](standards-map.md) to identify applicable requirements. Agree on the scope with your assistant. For example, if the application lacks dependency declarations, follow up with this request.
+Describe your goal, what to preserve and how far the assistant can go. For example, a release adds a second browser test suite.
 
-> Only add missing runtime dependencies that the web app imports directly. Reuse verified versions and update the lockfile. Preserve workspace boundaries, knowledge identity and unrelated changes. Check a clean install and the app build. Report the diff, checks you could not run and whether repeating the change makes further edits.
+> Use `$engineering-standards` to apply engineering standards to this project. Check whether the new browser tests have the same safeguards as the original suite. Review conventions, configuration and exceptions first. Propose the smallest change and a verification plan. Wait for my confirmation before editing.
 
-You or the agent merge changes and review the project commands. [verify.mjs](../skills/engineering-standards/scripts/verify.mjs) executes the named pnpm scripts. If you have installed dependencies and confirmed that this project has trusted `type-check` and `build` scripts, run the following from the same project root. A missing script is reported as `未运行` (not run).
+If the new directory lacks coverage, follow up with a narrower request.
 
-```sh
-node "../plumbline/skills/engineering-standards/scripts/verify.mjs" . type-check build
-```
+> Extend type checking, test lint rules and CI restrictions on exclusive tests to the new directory only. Keep existing tools, business logic and unrelated changes intact. Run the relevant checks and report which files they covered and what remains unverified.
 
-Check critical business behavior separately. Your CI runs the checks you configure. Installing a Skill does not schedule reviews. Ask for another review when directories or entry points change. The experiments below accept only bundled samples and cannot target your project.
+Review the diff for coverage of both suites. A configuration change or a passing run alone cannot show that a specific fault will be caught. For a critical case, ask the assistant to verify it in an authorized disposable copy and report whether the original state was restored.
 
-<a id="knowledge"></a>
-
-### Leave evidence for the next session
-
-Record the decision, rationale, configuration paths and review triggers in the project's existing governance docs. For initial knowledge setup, ask for [basic-memory-setup](../skills/basic-memory-setup/SKILL.md).
-
-> Check the existing knowledge binding and authoritative documents. Preserve project identity. Propose a Basic Memory setup and identify runtime or trust settings I need to configure. Leave historical material in place.
-
-Once configured, use the project's own maintenance instructions. In a fresh session ask, “Find the decision in this repository, cite the configuration and identify changes that require another check.” [Generated projects](../skills/engineering-standards/assets/common/docs/project-knowledge.md.tpl) support `pnpm knowledge:check --all` to list review candidates. Maintainers decide whether an earlier conclusion still holds. [Live services and fresh-session retrieval](new-projects.md) have separate checks.
-
-<a id="walkthrough"></a>
-
-## Review a proposed merge using the sample
-
-A contributor added keyboard tests in a new directory. Clicks and keyboard interactions both pass. Before merging, check whether the existing safeguards catch mistakes in the new directory. For instance, leaving `test.only` after debugging can skip other tests in the suite. This small example has one test per suite and checks whether that marker is rejected.
-
-**Switch to the Plumbline source root now.** Open the folder that contains `examples/`, `skills/` and `verification/` together. Open a terminal there and check the path.
-
-```sh
-node -p "require('node:fs').existsSync('skills/engineering-standards/scripts/inspect.mjs')"
-```
-
-Continue when you see `true`. If you see `false` or a missing `inspect.mjs` module, check the working directory and source contents. No tests have run yet. Run the remaining commands here.
-
-## 1. Identify the entry point to review
-
-```sh
-node skills/engineering-standards/scripts/inspect.mjs examples/dual-suite --summary en
-```
-
-The report lists three `playwright.config.ts` files. The `project` label classifies a configuration. Check the script and [workflow call](../examples/dual-suite/.github/workflows/ci.yml) for evidence of use. Matching files and executed tests are different counts.
-
-| Entry | How to read it |
-| --- | --- |
-| [Click](../examples/dual-suite/playwright.config.ts) · `test:e2e` | CI calls it. The root type check, dedicated lint rule and focus guard are present. Keep it as a control |
-| [Keyboard](../examples/dual-suite/apps/web/e2e/playwright.config.ts) · `test:keyboard` | CI calls it too, but the report lists `typescript, eslint, forbidOnly`. Start here |
-| [Documentation](../examples/dual-suite/docs/example/playwright.config.ts) | No script or workflow call. Leave this auxiliary example alone |
-
-## 2. Assess the risk and choose a change
-
-A dash (`—`) indicates missing evidence of coverage. The keyboard directory has a [local tsconfig](../examples/dual-suite/apps/web/e2e/tsconfig.json), but the [root type command](../examples/dual-suite/package.json) misses it. [ESLint](../examples/dual-suite/eslint.config.mjs) can parse the file while the dedicated focused-test rule matches only the root suite. The keyboard configuration also disables `forbidOnly`.
-
-[Read the patch](../verification/cover-keyboard.patch). It includes the directory in the first two checks, rejects focused tests in CI and records the decision and its sources. The browser test count stays the same. Stop here for a read-only review. To verify the change, predict what each command should do with the same fault before and after repair.
-
-## 3. Verify the change in a disposable copy
-
-Use pnpm 12.4.2 and allow initial dependency and browser downloads. Linux also needs Chromium system libraries. The verifier copies the sample and applies the patch for you.
-
-```sh
-node verification/dual-suite.mjs --install-browser
-```
-
-Omit `--install-browser` if you already have the matching Chromium. If you also have the pnpm packages and registry metadata cached, use this offline alternative.
-
-```sh
-node verification/dual-suite.mjs --offline
-```
-
-**Find `apps/web/e2e/keyboard.spec.ts` under both `BEFORE` and `AFTER`.** The word `incomplete` describes a gap in coverage. The verifier inserts one fault at a time and removes it before building and running the browser tests.
-
-| Finding in step 1 | Experiment | `BEFORE` original | `AFTER` repaired |
-| --- | --- | --- | --- |
-| `typescript` | Assign a number to a string in the keyboard test | `0  TS2322 missed as expected`, the type check lets it through | `2  TS2322 rejected`, the error points to that file |
-| `eslint` | Leave `test.only` and run both direct and root lint | Both exit 0 | Both report `playwright/no-focused-test` |
-| `forbidOnly` | List focused tests in Playwright in CI mode | Lists the focused test | `forbidOnly` rejects the marker |
-
-The number is the command exit code. `missed as expected` means the experiment reproduced the original gap. `rejected` means the tool caught the same mistake. The verifier requires the expected file and diagnostic. Startup failures do not qualify.
-
-## 4. Decide whether to adopt the repair
-
-The click control must reject the faults in both phases. Look for the two passing `Chromium` lines, `Restored` and a final `PASS`. These confirm the fix in the copy and both interactions after recovery. **The original sample still has three findings.** Repeat step 1 to check. For your own merge decision, apply the agreed changes to your own configuration and verify them there.
-
-See [acceptance examples](acceptance.md) for more controls.
-
-- Add `--keep` to retain the temporary directory. In that directory, run `git diff` for the three configuration changes and read the new decision file. The original files are staged in this disposable repository. Remove the retained copy when finished. Otherwise the script removes its temporary directory even after a failure. Package and browser caches persist.
-- A missing offline package or metadata entry requires a run with registry access. If Chromium is missing, use `--install-browser`. The verifier needs a free loopback port and does not reuse another server.
-- To exercise the inspector, patch and failure checks without pnpm or Chromium, run the tests below. They do not run the browser experiment.
-
-```sh
-node --test verification/dual-suite.test.mjs
-```
-
-For another project, pass its root only to `inspect.mjs`. Review dynamic configuration, workspace filters and Nx targets manually. The verifier accepts no target directory.
-
-<a id="existing-projects"></a>
-
-## 5. Verify adoption in existing projects
-
-Run the two read-only checks from the checkout root.
-
-```sh
-node skills/engineering-standards/scripts/inspect.mjs examples/existing-single --summary en
-node skills/engineering-standards/scripts/inspect.mjs examples/existing-nx --summary en
-```
-
-| Example | Expected finding | Preserve |
-| --- | --- | --- |
-| [Vue single package](../examples/existing-single/) | The app imports Vue but declares it only as a development dependency. The pnpm settings define no workspace members | `daybook`, `sample-org/notes` and the historical standards record |
-| [pnpm workspace](../examples/dual-suite/) | The keyboard suite misses three checks | The working click suite and original application boundaries |
-| [Mixed Nx workspace](../examples/existing-nx/) | The app imports Pinia, Vue and Vue Router, all declared only at the root. CI runs a separate browser project | `reader-web`, `sample-org/reader`, the backend task and the browser project's exclusion from pnpm membership |
-
-Follow `@reader/web-e2e:e2e` from the [workflow](../examples/existing-nx/.github/workflows/ci.yml) to the [target](../examples/existing-nx/apps/web-e2e/project.json) and its [configuration](../examples/existing-nx/apps/web-e2e/playwright.config.mts) relative to the working directory. Omit the summary option to inspect `e2eSuites[].nxTargets` and `nxReview`. Review plugin inference, conflicting definitions and dynamic calls separately. The unreferenced documentation example remains auxiliary.
-
-`runtimeDependencies` compares common literal imports under the app's `src/`, including Vue script blocks, with its own manifest. It skips type-only imports and tests. Check custom aliases, other source layouts and computed names separately. `evidence.knowledge` reports existing bindings and compares them with HEAD at a Git root. Removing a remote does not change an identity. Incomplete bindings, differences from HEAD or conflicting current governance records stop the example repair.
-
-Use the same Node, pnpm, Git and Chromium setup as above. Add `--install-browser` for a first browser install or `--offline` when packages and metadata are cached.
-
-```sh
-node verification/existing.mjs
-```
-
-The [verifier](../verification/existing.mjs) creates a baseline commit, a partially staged file and an untracked draft in each disposable repository without a remote. Select one layout with `--layout single`, `--layout workspace` or `--layout nx`. Add `--keep` to inspect the copies. Single and Nx repairs reuse existing versions, update the lockfile, enable the focused-test guard in CI and extend the decision record. The pnpm workspace uses the dual-suite patch.
-
-Expect `changed 4` on the first pass and `changed 0` on the second for each example. Both passes run a frozen install, root checks and Chromium. Nx also checks the effective project graph, an uncached browser target and the backend test. A temporary `TS2322` in application code must fail the root task and recover after restoration. A final `PASS` means source hashes, Git index, working tree status and HEAD matched across passes. No Basic Memory service is started.
-
-For dependency-free inspection and failure tests only, run
-
-```sh
-node --test verification/dual-suite.test.mjs verification/existing.test.mjs
-```
+When choosing the scope, [compare two deliveries of the same Nx project](comparison.md#existing). Which checks do you already have, and which would you want to maintain?
 
 <a id="new-project"></a>
 
-## 6. Preview a new project or verify all three layouts
+## Create a Vue 3 project
 
-Switch to the Plumbline source root. Add Python 3.10+ and use the pnpm and browser setup from step 3 for full verification. The verifier installs both Skills in a temporary directory and checks three new projects. Expect one `PASS` per layout.
+> Use `$engineering-standards` to create a single-package Vue 3 project in a new `reader` directory. Preview the path, layout and file count without writing files. Wait for my confirmation before generating files, then check dependencies, the build and browser tests.
 
-```sh
-node verification/new-projects.mjs
-```
+You can also request a pnpm workspace or Nx. Choose a new directory, an empty one or one containing only `.git`. For a directory with application files, [apply standards in place](#adopt). Share the repository identifier if you already know the remote so the assistant can preserve project identity.
 
-To keep a new project, follow the [trial installation](distribution.md) and choose an empty or new directory next to the checkout. For existing projects follow the adoption steps above. Review the preview before running the second command. Replace `single` with `workspace` or `nx` for the other layouts.
+Ask how to start the project, whether the first lockfile was reviewed and whether browser tests exercised the built app. If network access or a browser is missing, ask for blockers and unverified business flows separately.
 
-```sh
-node .trial/skills/engineering-standards/scripts/scaffold.mjs ../reader --layout single --name reader --dry-run
-node .trial/skills/engineering-standards/scripts/scaffold.mjs ../reader --layout single --name reader
-```
+The [reading list comparison](comparison.md#new-project) shows how a successful check skipped keyboard and narrow-screen tests, plus the time and tokens each approach took.
 
-Review the generated README, repository identity and notices before the first install. Commit the reviewed lockfile and use frozen installation for subsequent clones.
+<a id="your-project"></a>
 
-The [new project guide](new-projects.md) covers clean clones, install failures, real commits, Chromium and rewritten Git history for all three layouts. Live knowledge services and a fresh Codex session are opt-in.
+## Read-only review and report
+
+To decide what to do next, limit the request to a read-only review.
+
+> Use `$engineering-standards` for a read-only review of this project. What should we address before the next iteration? Rank findings by impact, cite sources and flag remaining checks. Do not install dependencies, run project scripts or edit files.
+
+`[Script]` identifies static clues, `[Standard]` gives the applicable requirement and `[AI review]` points to project files the assistant checked. Reserve `[Tested]` for checks actually run and assessed. Distinguish missing required tools from gaps in existing coverage. Check both even if the project already uses other safeguards.
+
+<a id="handover"></a>
+
+### Example · Can we ship this app independently?
+
+> **You**　The web app builds from the workspace root. Can I use the app's manifest as it stands to set up a standalone build? Use `$engineering-standards` for a read-only dependency review. Leave installs, builds and edits for later.
+
+> **Example reply**　Update the app's manifest first. The manifest alone cannot guarantee installation of all direct dependencies.
+>
+> - `[Script]` The dependency check lists missing declarations for `pinia`, `vue` and `vue-router` in `apps/web`.
+> - `[AI review]` The [entry point](../examples/existing-nx/apps/web/src/main.ts) imports all three. The [root manifest](../examples/existing-nx/package.json) declares them. The [app manifest](../examples/existing-nx/apps/web/package.json) omits them.
+> - `[Standard]` The [workspace requirements](../standards/monorepo/工程规范.md#workspace) assign direct runtime dependencies to the app.
+> - **Not run**　I haven't attempted a standalone install or build. Their outcomes remain unknown.
+
+You can now decide to fix the declarations first. Before shipping separately, verify installation, the build and critical user flows in the intended standalone environment.
+
+If you decide to fix the dependencies first, follow up with this request.
+
+> Only add missing runtime dependencies that the web app imports directly. Reuse verified versions and update the lockfile. Preserve workspace boundaries, knowledge identity and unrelated changes. Recheck imports against the manifest, then run a frozen install and build the app in a clean copy. Report the diff, checks you could not run and whether repeating the change makes further edits. Keep the app in the workspace for now.
+
+<a id="knowledge"></a>
+
+## Carry decisions into the next session
+
+> Record what we adopted, why, which configuration files support it and when to review it. Preserve the project identity. Next time, check those sources first and identify any changes to the assumptions.
+
+For a project without a knowledge workflow, ask the assistant to use the bundled `basic-memory-setup` to explain initial setup and trust requirements. Keep the project's own maintenance process once configured. Verify live service settings and retrieval in a fresh session separately if needed.
+
+<a id="source"></a>
+
+## Try a trusted copy without installation
+
+Ask your assistant to read `skills/engineering-standards/SKILL.md` in a trusted copy of Plumbline and follow its instructions for the task you chose above. Identify both the Plumbline copy and the target project. Limit work to the target project.

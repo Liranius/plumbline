@@ -43,6 +43,13 @@ const multi = layout !== 'single',
   app = multi ? 'apps/web/' : '';
 const files = new Map();
 const read = (p) => readFileSync(p, 'utf8');
+// Source checkouts and installed Skills share the version declaration checked by the packager.
+const revision = read(resolve(import.meta.dirname, '../SKILL.md')).match(
+  /^版本 (\d+\.\d+\.\d+)，依据 Plumbline 工程规范 (v\d+\.\d+(?:\.\d+)?)。/m,
+);
+if (!revision) throw Error('Invalid or missing Skill and standards versions in SKILL.md');
+const [, skillVersion, standardsVersion] = revision;
+
 function json(file, value) {
   files.set(file, JSON.stringify(value, null, 2) + '\n');
 }
@@ -55,6 +62,8 @@ function templates(section, base = '') {
     if (dest === 'README.md')
       content = content
         .replace('PROJECT_NAME', name)
+        .replace('STANDARDS_VERSION', standardsVersion)
+        .replace('SKILL_VERSION', skillVersion)
         .replace('(docs/project-knowledge.md.tpl)', '(docs/project-knowledge.md)')
         .replace('(../NOTICE.md)', '(THIRD_PARTY_NOTICES.md)');
     files.set(dest, content);
@@ -192,7 +201,10 @@ for (const file of ['LICENSE', 'coding-session.md', 'decision.md', 'task.md']) {
       throw Error('Missing schema notice: ' + file);
     body = body
       .replace(fields[0], 'permalink: ' + name + suffix)
-      .replace('License: LICENSE', date + ': Plumbline set the project permalink.\nLicense: LICENSE');
+      .replace(
+        'License: LICENSE',
+        date + ': Plumbline set the project permalink.\nLicense: LICENSE',
+      );
   }
   files.set('docs/knowledge/schemas/' + file, body);
 }
@@ -212,6 +224,30 @@ console.log(
     layout,
     files: files.size,
     dryRun: !!values['dry-run'],
+    status: values['dry-run'] ? 'planned' : 'generated',
+    skillVersion,
+    standardsVersion,
+    application: app.slice(0, -1) || '.',
+    identity: { primaryProject: name, repository: settings.basicMemory.repository },
+    customize: [
+      app + 'src/App.vue',
+      app + 'src/count.ts',
+      app + 'src/__tests__/count.test.ts',
+      'e2e/smoke.spec.ts',
+      'README.md',
+      'AGENTS.md',
+    ],
+    review: [
+      '.github/workflows/ci.yml',
+      '.codex/config.toml',
+      '.codex/hooks.json',
+      'THIRD_PARTY_NOTICES.md',
+    ],
+    schemas: [...files.keys()].filter(
+      (p) => p.startsWith('docs/knowledge/schemas/') && p.endsWith('.md'),
+    ),
+    scripts: Object.keys(scripts),
+    validation: 'not-run',
     officialSkills: official ? 'imported into plan' : 'optional, not included',
     next: [
       'pnpm install',

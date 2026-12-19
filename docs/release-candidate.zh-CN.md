@@ -1,8 +1,52 @@
 # 首版候选
 
-[English](release-candidate.md) · [适用范围](scope.zh-CN.md) · [验收示例](acceptance.zh-CN.md) · [分发与恢复](distribution.zh-CN.md)
+[English](release-candidate.md) · [适用范围](scope.zh-CN.md) · [验收示例](acceptance.zh-CN.md) · [分发与恢复](verification.zh-CN.md#controlled)
 
-2026-12-15 · 首版候选。产品版本和发布渠道尚未确定。源码应保留校验器、两份审定快照、样例、指南及[许可清单](../THIRD_PARTY_NOTICES.md)。单独的 Skill 安装包包含 69 个文件和一份清单。Skill 版本 1.1.2 与规范修订 v1.18 分别标识对应组件。
+2026-12-19 · 首版候选，尚未发布。产品拟用 v1.0.0，计划通过 GitHub Releases 分发。源码应保留校验器、两份审定快照、样例、指南及[许可清单](../THIRD_PARTY_NOTICES.md)。单独的 Skill 安装包包含 69 个文件和一份清单。Skill 版本 1.1.5 与规范修订 v1.18 分别标识对应组件。
+
+**plumbline-skills-1.1.5.zip** · SHA-256 `110fc46881d9e50b280a5999c398f540ca2bb5cf905ddccf940ca4cb18cd0531`
+
+与 1.1.4 相比，安装包内仅工程 Skill 主指引和四份参考指引有变化。1.1.5 要求存量项目的独立 E2E 入口验证当前源码。助手应隔离并行任务，在同一副本中逐项注入、恢复和复验，等待原任务完成，按条件重试。七份规范、工具等级、验证器和同级知识组件保持不变。
+
+## 1.1.5 本地针对性复验
+
+Windows 离线复验单包、工作区两套浏览器脚本、Nx 根脚本和独立目标。五个入口在原样例副本都会漏掉旧产物下的按钮故障。接入后均能从无产物状态构建，拦截业务故障和构建错误，恢复后通过。三种布局第二遍均无改动。详见[存量复验](acceptance.zh-CN.md)。本次未重测模型行为或用量。
+
+## 1.1.4 对照基线
+
+**plumbline-skills-1.1.4.zip** · SHA-256 `d15d47f9022762f14654032bb27eb546952cfbbcd2f180bb66a961880f36069a`
+
+工程 Skill 按执行阶段读取资料。生成器列出需定制的文件和项目身份。静态诊断区分 Git 受阻和无提交，并提供精简证据及本地依赖候选。验证器可将原始日志保存在项目外，按任务返回摘要。Vitest 排除隔离验证目录，保留原有测试范围。七份规范、工具要求、知识组件与许可范围不变。
+
+[存量接入四组对照](comparison.zh-CN.md#four)记录了 1.1.4 的模型用量和[独立 E2E 漏检](comparison.zh-CN.md#limits)。[书单新建对照](comparison.zh-CN.md#new-project)使用 1.1.3。两轮均未测试 1.1.5。
+
+## 1.1.4 本地针对性复验
+
+Windows 临时副本中从 1.1.3 升级，重复安装未产生备份，恢复后 69 个文件逐字节一致。三种布局的预览、生成清单与实际文件对照通过。精简诊断覆盖 Git 不可用、无提交、显式子目录、版本和身份冲突、列表省略。生成工程用精简验证模式执行静态检查、单测和构建，完整日志留在工程外。双套件、存量接入、第二遍零改动和根仓库治理回归通过。
+
+单包、pnpm 工作区和 Nx 从候选包生成后均通过冻结安装、生产构建的 Chromium 交互、故障拦截与恢复、提交钩子和知识绑定检查。Vitest 在三种布局下都能发现应用与知识测试，并排除 `.validation` 内的副本。Nx 缓存的命中和失效符合预期。未运行在线知识服务或跨会话验证。
+
+## 1.1.3 对照基线
+
+**plumbline-skills-1.1.3.zip** · SHA-256 `f672d8a70124b38db53d5dc78618c66816c4602d0c406f39b93e64e9560f7669`
+
+1.1.3 更新只读诊断答复和双语摘要。报告按影响标出依据，分开核对工具选型、已有覆盖和未运行项。七份规范和许可范围不变。核对摘要时请使用同版本的可信校验器与快照。
+
+1.1.3 修正了新工程接入记录误写 1.1.1 的问题。生成器从随包的工程 Skill 声明读取 Skill 版本和规范修订号。单包、工作区和 Nx 的回归测试均检查生成的 README 与后续诊断读回的版本。已有项目的历史记录保持原样。
+
+## 1.1.3 本地针对性复验
+
+2026-12-18，Windows 在本地工作区离线复验[当时首页的配置修复案例](acceptance.zh-CN.md#coverage)。键盘测试目录的三项缺口在修复前漏检，修复后均拦截对应故障。鼠标套件始终拦截，两个 Chromium 交互和源码恢复均通过。新版指南测试核对安装、主动委托和工程复验入口。真实使用另验。
+
+### 入口重整前的记录
+
+- 在首页按助手区分安装渠道之前，两个独立的只读 AI 会话分别只看中英文首页，都能选择两套 Skill 与独立规范，并给出目标目录和免安装入口。这项复验未覆盖新的安装指引。
+- 从源码和临时安装目录分别委托 AI 只读检查双套件样例的独立副本。另加 Biome 声明、配置和检查脚本，故意保留旧锁文件。两份首答都把锁文件差异归于文件复核，把键盘套件的线索归于诊断脚本，分清已有检查与必选工具差距，说明未实测。项目和 Skill 的文件摘要均未变。
+- 在 Windows 临时目录从 1.1.2 升级，重装无变化，恢复后文件逐字节一致。[分发测试](../scripts/bundle/test_bundle.py)对照源码与安装版 JSON、双语摘要，并用执行标记区分只读检查和实际脚本失败。
+
+上述试装显式指定了 Skill 路径。宿主自动发现、真人独立安装和拟发布提交的跨平台检查仍需分别验证。
+
+## 1.1.2 历史记录
 
 **plumbline-skills-1.1.2.zip** · SHA-256 `d2cf33db32c563835ae262ce96462bb7d27104636dd1f0ae9448a5056ad90fed`
 
@@ -12,13 +56,16 @@
 
 在两套系统上分别准备候选源码的全新克隆，目录内不应有已安装的项目依赖。按[环境要求](scope.zh-CN.md)准备工具，在根目录执行。Ubuntu 上将 `python` 换成 `python3`。开始和结束的 Git 状态都应为空。任何非预期失败都要停下排查，尤其不能在快照不符时直接刷新快照。
 
+两端均检出选定的候选提交，记录完整提交号。使用该提交的打包器和快照，逐项核对本页开头的 ZIP 文件名和 SHA-256。首页的默认分支安装和本机已有副本可能指向其他版本。
+
 ```sh
+git rev-parse HEAD
 git status --porcelain
 python -B -X utf8 scripts/bundle/bundle.py check
 python -B -X utf8 scripts/bundle/bundle.py build
 python -B -X utf8 scripts/bundle/bundle.py verify
 python -B -X utf8 -m unittest discover -s scripts/bundle -v
-node --test verification/dual-suite.test.mjs verification/existing.test.mjs verification/new-projects.test.mjs
+node --test verification/dual-suite.test.mjs verification/existing.test.mjs verification/new-projects.test.mjs verification/efficiency.test.mjs
 node verification/dual-suite.mjs --install-browser
 node verification/existing.mjs
 node verification/new-projects.mjs
@@ -29,7 +76,7 @@ git status --porcelain
 
 ## 验收依据与维护入口
 
-已公开的 `1c253db` 通过[常规 CI](https://github.com/Liranius/plumbline/actions/runs/49254593502)和[手动浏览器验收](https://github.com/Liranius/plumbline/actions/runs/49254624116)。两个平台各通过 30 项 Python 和 28 项 Node 测试。手动验收在 [Windows](https://github.com/Liranius/plumbline/actions/runs/49254624116/job/151533097623) 和 [Ubuntu 24.04](https://github.com/Liranius/plumbline/actions/runs/49254624116/job/151533097569) 上都完成双套件、三种存量工程和三种新工程的复验，存量第二遍均为零改动，检出保持干净，ZIP 摘要与上方一致。此记录仅对应该提交。新版指南新增了从相邻仓库运行检查的测试，发布时需核对拟发布提交的两次运行。
+已公开的 `1c253db` 通过[常规 CI](https://github.com/Liranius/plumbline/actions/runs/49254593502)和[手动浏览器验收](https://github.com/Liranius/plumbline/actions/runs/49254624116)。两个平台各通过 30 项 Python 和 28 项 Node 测试。手动验收在 [Windows](https://github.com/Liranius/plumbline/actions/runs/49254624116/job/151533097623) 和 [Ubuntu 24.04](https://github.com/Liranius/plumbline/actions/runs/49254624116/job/151533097569) 上都完成双套件、三种存量工程和三种新工程的复验，存量第二遍均为零改动，检出保持干净，ZIP 摘要与上方的 1.1.2 一致。此记录仅对应该提交。新版指南新增了从相邻仓库运行检查的测试，发布时需核对拟发布提交的两次运行。
 
 本仓库是已迁入的[规范](../standards/README.md)、[条款映射](standards-map.md)、[两套 Skill 与模板](../skills/)、[打包工具](../scripts/bundle/)和[验收脚本](../verification/)的维护入口。只在这里维护这些公开实现，历史实验保留各自的版本引用。参考工程独立维护。首次使用指南、验证器和内置样例随源码分发。
 
@@ -61,11 +108,35 @@ git status --porcelain
 
 在 Windows 上另行选装固定上游副本，逐一核对三种布局各 20 个文件，含五份许可。这些可选文件不进入默认 ZIP。
 
-[许可测试](../scripts/bundle/test_bundle.py)核对 MIT 副本、CC BY 4.0 署名以及 AGPL 派生 schema 从源码、ZIP、安装目录到各生成布局的来源和声明。[指南测试](../scripts/bundle/test_guides.py)核对双语命令、诊断摘录与本地链接。真实 Basic Memory 服务与 Codex 会话另见[此前的 Windows 证据](new-projects.zh-CN.md)。
+[许可测试](../scripts/bundle/test_bundle.py)核对 MIT 副本、CC BY 4.0 署名以及 AGPL 派生 schema 从源码、ZIP、安装目录到各生成布局的来源和声明。[指南测试](../scripts/bundle/test_guides.py)核对双语安装与委托入口、维护者命令、诊断摘录与本地链接。真实 Basic Memory 服务与 Codex 会话另见[此前的 Windows 证据](new-projects.zh-CN.md)。
+
+## 真人首次使用的证据范围
+
+一位受邀开发者在准备好的真实项目副本上，自行委托 AI 使用当时的 Plumbline 源码做只读检查。他认可报告对维护判断的帮助，注意到了已有 E2E 配置的缺口，并把工具链缺项排在更前面。区分脚本发现和 AI 补充的追问来自助手回顾建议。这次体验早于 1.1.3，未验证自发采用、从首页发现 Skill、独立安装、实际整改或交付效果。
+
+<a id="human"></a>
+
+## 新版真人验收 · 待开展
+
+[首版方案](planning/first-release.md#human) · [存量项目主持流程](human-evaluation.zh-CN.md) · [空白记录模板](human-evaluation.zh-CN.md#record) · [判定依据](planning/first-release.md#criteria)
+
+首轮优先看新版首页对决定的帮助、1.1.5 在真实存量任务中的交付价值及后续开发的帮助与摩擦。优先使用日常助手中未接触方案和历史结论的新会话，记下可能影响判断的既有上下文及工作目录指引。观察已落地的检查和项目约定，日常开发未再次调用 Skill 不算失败。
+
+期望两位开发者分别独立完成存量接入和新建项目，新建尽量跟到首个真实功能。没有需求就待观察。条件具备时覆盖至少一次公开首装到调用。先保留自然选择，版本不同时经参与者同意且在授权范围内才可继续试用可信候选版。[分段记录证据](human-evaluation.zh-CN.md#evidence)，复用、预装和本地试用不证明公开首装。
+
+| 复核项 | 候选评审时检查的证据 |
+| --- | --- |
+| 可用性 | 仅阅读指引只算发现。观察者按当前任务的调用记录或具体操作核实使用，确认来源、版本、配套与协助。开发者需自主选择范围和路径、理解结果及限制。必须由主持人指路或代办才能完成时，独立使用不通过 |
+| 工程有效性 | 在授权内达成原定目标，保留已有业务、配置和草稿，关键验证有可信证据。只读、预览、暂缓或有依据的无需改动分别记录，不能据此认定已整改或已生成 |
+| 产品价值 | 记录实际成果、后续开发中的帮助与摩擦、保留意愿和代价。先听自由评价，再补问等待、额度和维护负担。工程通过仍可能价值存疑 |
+| [首页对比](../README.zh-CN.md#comparison) | 区分本人自然发现、助手主动提炼、追问或提示后看到、未看到。记录对当时决定的影响及预期与结果的差异。事后补读仅评价内容帮助 |
+
+意外覆盖、越权、破坏业务或虚报调用及验证成功均阻塞相关验收。区分失败、环境阻塞和未覆盖。保留所有反馈，不替换负面案例。两人仅作探索，覆盖目标和两人均愿保留成果都不自动决定发布，不设固定耗时或用量门槛。
+
+此前真人独立复现技术样例未通过。该项保留为历史观察，样例复跑转入[工程验收](verification.zh-CN.md#walkthrough)，不再要求参与者手动执行。AI 走查、自动化与真人证据分别报告。
 
 ## 发布前待确认
 
-- **新版指南的真人独立操作待验。** 旧版曾在协助下完成，分步阅读案例也不能代替独立操作。给未参与开发、没看过答案的开发者同批源码和[快速开始](quickstart.zh-CN.md#walkthrough)。只按指南操作，记录能否选出入口、解释风险、复现修复和判断原样例状态。保留首次卡点和提示次数。
-- 决定产品版本、标签、正式地址和发布渠道。从选定提交重新生成源码归档与校验清单。核对固定引用和署名地址是否对外可读，复核新增材料的许可，确定源码、ZIP 与摘要的可信分发方式。
+- 确认最终版本、标签、正式地址和发布渠道。从选定提交重新生成源码归档与校验清单。核对固定引用和署名地址是否对外可读，复核新增材料的许可，确定源码、ZIP 与摘要的可信分发方式。
 - 针对拟发布提交，在托管 Windows 和 Ubuntu 24.04 上运行工作流及手动浏览器验收。另验无缓存下载和拟采用的合并限制。本地 WSL 结果只覆盖 Ubuntu 22.04。
 - 确认可选集成的对外承诺。Linux 真实服务读回、宿主信任与自动发现、自动收录和长期召回尚未验证。知识来源变动只触发复核候选，实际决定由维护者确认。
