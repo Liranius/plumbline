@@ -8,17 +8,17 @@
 
 ## 安装 Plumbline
 
-按助手选一条路径。装过或不确定时先[检查已有副本](docs/distribution.zh-CN.md#install)。以下方式从 GitHub 默认分支安装，版本随分支更新。
+按助手选一段发给它。先[检查已有副本](docs/distribution.zh-CN.md#install)，只用一种渠道。以下方式从 GitHub 默认分支安装，版本随分支更新。
 
-**Codex 用户**直接把这段话发给 Codex。
+**Codex 用户**
 
-> 请用 `$skill-installer` 安装 GitHub 上的 `Liranius/plumbline`。先检查项目和用户级 Skill 目录。若已有同名项，列出路径和版本，仅复用来源一致、未经修改且配套的唯一一组，其余情况停下说明。两项都没有时，从同一提交一次安装 `skills/engineering-standards` 和 `skills/basic-memory-setup` 到用户级 Skill 目录，核对两者同级。不要改项目。
+> 请用 `$skill-installer` 安装 GitHub 上的 `Liranius/plumbline`。先只读检查项目级和用户级 Skill 目录及链接。已有任一项时报告路径、来源和版本，仅复用唯一、同级、同源、版本匹配且未修改的一组。冲突或无法核实时停止，不覆盖。仅当两项都不存在时，从同一提交一次安装 `skills/engineering-standards` 和 `skills/basic-memory-setup` 到用户级目录，核对两者同级。不要改项目。
 
-**其他受支持的助手**使用 [Vercel Skills CLI](docs/distribution.zh-CN.md#vercel)。在交互式终端运行以下命令。这里以 Claude Code 为例，使用其他助手时先把 `claude-code` 换成[对应的助手标识](https://github.com/vercel-labs/skills/blob/v1.11.0/docs/agents.md)。若提示覆盖，请取消。
+**其他受支持的助手** · [手动安装指南](docs/distribution.zh-CN.md#vercel)
 
-```sh
-npx skills@1.11.0 add Liranius/plumbline/skills --skill engineering-standards --skill basic-memory-setup -a claude-code -g --copy
-```
+**先检查，再安装。** Vercel Skills CLI 1.11.0 检测到 AI 代理时可能自动确认。即使没加 `-y`，重复 `add` 也可能直接覆盖本地修改。
+
+> 请为当前助手安装 `engineering-standards` 和 `basic-memory-setup`。先确认助手标识，只读检查项目级、用户级和共享 Skill 目录及链接。已有任一项或无法核实时停止，报告路径、来源和版本，不覆盖、不更新。仅当两项都不存在时，用 Vercel Skills CLI（`npx skills@1.11.0`）的 `add` 从 `Liranius/plumbline/skills` 安装。用两个 `--skill` 分别指定这两项，`-a` 仅指定当前助手，使用 `-g --copy`。不要向 `skills add` 传入 `-y` 或 `--yes`。如出现覆盖提示，立即取消。核对两项同级、来自同一提交，不改项目。
 
 两种方式都会安装工程 Skill 和新建项目所需的配套组件 `basic-memory-setup`。日常只需调用工程 Skill。
 

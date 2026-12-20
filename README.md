@@ -8,17 +8,17 @@ Plumbline covers Vue 3, Vite, TypeScript and pnpm in single packages, workspaces
 
 ## Install Plumbline
 
-Choose one route for your assistant. If you may have installed Plumbline before, [check for existing copies](docs/distribution.md#install). Both routes follow the default branch on GitHub, so the installed version can change.
+Send your assistant one of the requests below. [Check for existing copies](docs/distribution.md#install) first and use one channel. Both routes follow the default branch on GitHub, so the installed version can change.
 
-**In Codex**, send this request.
+**Codex**
 
-> Use `$skill-installer` to install `Liranius/plumbline` from GitHub. Check project and user Skill directories first. If either name exists, report paths and versions. Reuse only a single matching, unmodified pair from this source. Stop on any conflict. If neither exists, install `skills/engineering-standards` and `skills/basic-memory-setup` together at user scope from the same commit. Verify they share a parent directory. Leave the project unchanged.
+> Use `$skill-installer` to install `Liranius/plumbline` from GitHub. First inspect project and user Skill directories and links without writing. If either exists, report paths, sources and versions. Reuse only one unmodified pair from this source at the intended revision under one parent. Stop on conflicts or uncertainty. Do not overwrite. Only if both are absent, install `skills/engineering-standards` and `skills/basic-memory-setup` together at user scope from the same commit. Verify they share a parent directory. Leave the project unchanged.
 
-**For other supported assistants**, use the [Vercel Skills CLI](docs/distribution.md#vercel) in an interactive terminal. This example targets Claude Code. For another assistant, replace `claude-code` with [its agent ID](https://github.com/vercel-labs/skills/blob/v1.11.0/docs/agents.md) first. Cancel if prompted to overwrite.
+**Other supported assistants** · [Manual installation](docs/distribution.md#vercel)
 
-```sh
-npx skills@1.11.0 add Liranius/plumbline/skills --skill engineering-standards --skill basic-memory-setup -a claude-code -g --copy
-```
+**Check before installing.** Vercel Skills CLI 1.11.0 can automatically confirm installation when it detects an AI agent. Even without `-y`, repeating `add` can overwrite local edits without prompting.
+
+> Install `engineering-standards` and `basic-memory-setup` for this assistant. First confirm the agent ID and inspect project, user and shared Skill directories and links without writing. If either exists or you cannot verify this, stop and report paths, sources and versions. Do not overwrite or update. Only if both are absent, use the `add` command of the Vercel Skills CLI (`npx skills@1.11.0`) to install from `Liranius/plumbline/skills`. Use one `--skill` per name, `-a` for this assistant only and `-g --copy`. Do not pass `-y` or `--yes` to `skills add`. Cancel immediately if prompted to overwrite. Verify both share a parent directory and come from the same commit. Leave the project unchanged.
 
 Both routes install the engineering Skill and its companion `basic-memory-setup`, which new projects need. For everyday use, invoke just the engineering Skill.
 

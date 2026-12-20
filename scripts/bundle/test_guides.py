@@ -31,6 +31,21 @@ def section(body, anchor):
     return body[start:].split('\n<a id="', 1)[0]
 
 
+def install_request(page, marker):
+    request, = [line for line in page.splitlines() if line.startswith('> ') and marker in line]
+    return request
+
+
+def candidate_record(lang, anchor):
+    # Later release records may start with an unanchored heading.
+    return section(guide('docs/release-candidate', lang), anchor).split('\n## ', 2)[1]
+
+
+def table_rows(record):
+    return [[cell.strip() for cell in line.strip('|').split('|')]
+            for line in record.splitlines() if line.startswith('|')][2:]
+
+
 def numeric_rows(body):
     """Keep version labels and measurements, ignoring translated text and table spacing."""
     rows = []
@@ -55,25 +70,158 @@ class GuideTests(unittest.TestCase):
                 for anchor in ('codex', 'vercel', 'loaded'):
                     self.assertIn(f'(distribution{suffix}#{anchor})', quick)
 
-                # The two copyable routes must agree with the installation guide.
-                native, = [line for line in home.splitlines()
-                           if line.startswith('> ') and '$skill-installer' in line]
-                self.assertIn(native, install.splitlines())
+                self.assertIn(f'(docs/distribution{suffix}#vercel)', home)
+                self.assertNotRegex(home, r'\bskills@\S+\s+add\b')
+                native = install_request(home, '$skill-installer')
+                self.assertEqual(native, install_request(section(install, 'codex'), '$skill-installer'))
                 self.assertIn('Liranius/plumbline', native)
+                vercel = section(install, 'vercel')
+                request = install_request(home, 'Vercel Skills CLI')
+                self.assertEqual(request, install_request(vercel, 'Vercel Skills CLI'))
                 for name in bundle.NAMES:
                     self.assertIn(f'`skills/{name}`', native)
+                    self.assertIn(f'`{name}`', request)
                     self.assertTrue((bundle.ROOT / 'skills' / name / 'SKILL.md').is_file())
 
-                add, = blocks(home, 'sh')
-                self.assertIn(add, blocks(install, 'sh'))
-                self.assertRegex(add, r'^npx skills@[\d.]+ add Liranius/plumbline/skills ')
-                self.assertCountEqual(re.findall(r'--skill (\S+)', add), bundle.NAMES)
-                self.assertIn('-a claude-code', add)
-                for flag in ('-g', '--copy'):
-                    self.assertIn(flag, add.split())
+                for marker in ('`npx skills@1.11.0`', '`add`', '`Liranius/plumbline/skills`',
+                               '`--skill`', '`-a`', '`-g --copy`'):
+                    self.assertIn(marker, request)
+                add, = blocks(vercel, 'sh')
+                pair = [token for name in bundle.NAMES for token in ('--skill', name)]
+                self.assertEqual(add.split(), ['npx', 'skills@1.11.0', 'add', 'Liranius/plumbline/skills',
+                                               *pair, '-a', 'claude-code', '-g', '--copy'])
+                update, remove = blocks(section(install, 'upgrade'), 'sh')
+                self.assertEqual(update.split(), ['npx', 'skills@1.11.0', 'update', '-g', *bundle.NAMES])
+                self.assertEqual(remove.split(), ['npx', 'skills@1.11.0', 'remove', *bundle.NAMES,
+                                                  '-g', '-a', 'claude-code'])
                 for command in blocks(install, 'sh'):
-                    self.assertNotRegex(command, r'(?:^|\s)(?:-y|--yes|--all)(?:\s|$)')
+                    self.assertNotRegex(command, r'(?<![\w-])(?:-y|--yes|--all)\b')
                 self.assertIn('$engineering-standards', section(install, 'loaded'))
+
+    def test_vercel_requests_forbid_auto_confirmation_and_cancel_overwrites(self):
+        for lang, rule, cancel in [
+            ('zh', '不要向 `skills add` 传入 `-y` 或 `--yes`。', '如出现覆盖提示，立即取消。'),
+            ('en', 'Do not pass `-y` or `--yes` to `skills add`.',
+             'Cancel immediately if prompted to overwrite.'),
+        ]:
+            for name in ('README', 'docs/distribution'):
+                with self.subTest(language=lang, page=name):
+                    request = install_request(guide(name, lang), 'Vercel Skills CLI')
+                    self.assertIn(rule, request)
+                    self.assertIn(cancel, request)
+                    # Only the prohibition may mention these flags in the copyable request.
+                    self.assertNotRegex(request.replace(rule, '', 1), r'(?<![\w-])(?:-y|--yes|--all)\b')
+
+    def test_install_requests_check_for_copies_before_writing(self):
+        for lang, gate, checks, shared, risk in [
+            ('zh', '仅当两项都不存在时', ('只读', '项目级', '用户级', '链接', '停止', '不覆盖'),
+             '共享', ('自动确认', '覆盖')),
+            ('en', 'Only if both are absent', ('without writing', 'project', 'user', 'links',
+                                             'stop', 'do not overwrite'),
+             'shared', ('automatically confirm', 'overwrite')),
+        ]:
+            for name in ('README', 'docs/distribution'):
+                with self.subTest(language=lang, page=name):
+                    page = guide(name, lang)
+                    for marker in ('$skill-installer', 'Vercel Skills CLI'):
+                        prompt = install_request(page, marker)
+                        before, after = prompt.split(gate)
+                        for check in checks:
+                            self.assertIn(check, before.lower())
+                        if marker == '$skill-installer':
+                            self.assertIn('skills/engineering-standards', after)
+                            continue
+                        self.assertIn(shared, before)
+                        self.assertIn('npx skills@', after)
+                        warning, = [line for line in page.splitlines()
+                                    if not line.startswith('> ') and '1.11.0' in line and '`-y`' in line]
+                        for word in ('`add`', *risk):
+                            self.assertIn(word, warning)
+                        self.assertLess(page.index(warning), page.index(prompt))
+                    if name == 'docs/distribution':
+                        lead = section(page, 'vercel').split('```sh', 1)[0]
+                        self.assertIn(warning, lead)
+                        manual = lead.split('### ', 1)[1]
+                        self.assertIn('(#install)', manual)
+                        self.assertIn('两项都不存在' if lang == 'zh' else 'both are absent', manual)
+
+    def test_install_recovery_protects_existing_files_and_rechecks_loading(self):
+        for lang, partial, single, duplicate, restore in [
+            ('zh', ('第二项', '保留原有', '本次新增', '搜索路径外'),
+             ('只找到一项', '保留', '来源', '原渠道'),
+             ('两个渠道', '备份', '共享'), ('版本不符', '完整备份', '同一版本')),
+            ('en', ('second destination', 'Preserve the original', 'only the newly created',
+                    'outside discovery paths'),
+             ('Only one Skill', 'Keep', 'source', 'original channel'),
+             ('two channels', 'back up', 'shares'), ('Wrong version', 'complete backup', 'same revision')),
+        ]:
+            with self.subTest(language=lang):
+                page = guide('docs/distribution', lang)
+                for anchor in ('install', 'codex', 'loaded', 'upgrade'):
+                    self.assertIn('(#recovery)', section(page, anchor))
+                recovery = section(page, 'recovery')
+                for case in (partial, single, duplicate, restore):
+                    row, = [line for line in recovery.splitlines() if line.startswith('|') and case[0] in line]
+                    for marker in case[1:]:
+                        self.assertIn(marker, row)
+                for anchor in ('install', 'upgrade', 'loaded'):
+                    self.assertIn(f'(#{anchor})', recovery)
+
+    def test_candidate_separates_discovery_invocation_and_unverified_routes(self):
+        for lang, suffix, offline, manual in [
+            ('zh', '.zh-CN.md', '未调用 Claude 模型', ('未自动发现', '显式加入', '待验证')),
+            ('en', '.md', 'No sign-in or Claude model call',
+             ('No automatic discovery', 'explicitly', 'unverified')),
+        ]:
+            with self.subTest(language=lang):
+                record = candidate_record(lang, 'installation-115')
+                for marker in ('6104eae2', '1.11.0', '69', '0.179.0', '1.1.5', '42', '`planned`',
+                               '`pinia`', 'E2E', '1.1.2', '`overwrites`', '(#installation-requests-115)',
+                               f'(distribution{suffix}#recovery)'):
+                    self.assertIn(marker, record)
+                claude, = [line for line in record.splitlines() if 'Claude Code 2.1.353' in line]
+                self.assertIn(offline, claude)
+                user, = [line for line in record.splitlines()
+                         if line.startswith(('| Vercel, Codex user', '| Vercel，Codex 用户'))]
+                for marker in manual:
+                    self.assertIn(marker, user)
+
+    def test_candidate_records_bilingual_requests_before_the_flag_restriction(self):
+        for lang, installed, reuse, stop in [
+            ('zh', '首装成功', '复用', '停止'),
+            ('en', 'Installed', 'Reused', 'Stopped'),
+        ]:
+            with self.subTest(language=lang):
+                record = candidate_record(lang, 'installation-requests-115')
+                for marker in ('16', 'Codex', '1.11.0', '`codex`', '69', '12', '`skills add`',
+                               '(#installation-flags-115)'):
+                    self.assertIn(marker, record)
+                fresh, existing, conflict, partial = table_rows(record)
+                self.assertEqual(fresh[1:3], [installed, installed])
+                self.assertIn('`-y`', fresh[3])
+                self.assertIn('`--yes`', fresh[4])
+                self.assertEqual(existing[1:], [reuse, reuse, stop, stop])
+                for version in ('1.1.5', '1.1.2'):
+                    self.assertIn(version, conflict[0])
+                self.assertIn('`basic-memory-setup`', partial[0])
+                for row in (conflict, partial):
+                    self.assertEqual(row[1:], [stop] * 4)
+
+    def test_candidate_separates_revised_vercel_first_installs_from_conflict_checks(self):
+        for lang, languages, absent, limits in [
+            ('zh', ('中文', '英文'), '无', ('非交互', '未出现覆盖提示', '未复测冲突')),
+            ('en', ('Chinese', 'English'), 'None',
+             ('non-interactive', 'No overwrite prompt', 'did not repeat conflict checks')),
+        ]:
+            with self.subTest(language=lang):
+                record = candidate_record(lang, 'installation-flags-115')
+                for marker in ('6104eae2', '1.1.5', 'Codex', '1.11.0', '69', '`-y`', '`--yes`', *limits):
+                    self.assertIn(marker, record)
+                for suffix in ('.zh-CN.md', '.md'):
+                    self.assertIn(f'(distribution{suffix}#vercel)', record)
+                self.assertRegex(record, r'(?m)^\|.*`npx`.*\|.*`skills add`.*\|')
+                self.assertEqual(table_rows(record), [[label, absent, absent, '1', '0']
+                                                      for label in languages])
 
     def test_assistant_tasks_and_evidence_are_visible(self):
         for lang, suffix in [('en', '.md'), ('zh', '.zh-CN.md')]:

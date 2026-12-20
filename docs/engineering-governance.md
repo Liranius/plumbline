@@ -71,6 +71,8 @@ git diff --check
 
 ## 复核记录
 
+2026-12-20，复核 `6104eae2` 至本轮未提交的双语安装指引、候选记录和指南测试。按[隔离复验](release-candidate.zh-CN.md#installation-115)、[首轮双语委托](release-candidate.zh-CN.md#installation-requests-115)和[限制参数后的两次首装](release-candidate.zh-CN.md#installation-flags-115)补充[安装渠道](knowledge/decisions/skill-installation.md)的只读检查、冲突恢复和自动确认参数限制。两次首装均未附加自动确认参数，未触发覆盖提示。按[产品定位](knowledge/decisions/product-scope.md)保留主动委托和同级配套。未变更分发内容，未推进合入基点。安装器行为或搜索路径变化时再复核。
+
 2026-12-20，复核 `bcc07bef` 至本地 [1.1.5 候选](release-candidate.zh-CN.md)的待提交变更。对照[产品定位](knowledge/decisions/product-scope.md)、[安装渠道](knowledge/decisions/skill-installation.md)和[样例边界](knowledge/decisions/example-boundary.md)及其来源，保留原决定。核对七份规范、两套 Skill 的快照与许可、双语指南和历史对照包。候选清单首段须匹配本次构建的文件名及摘要，链接检查排除本地验收目录。安装渠道与实际加载、真人验收和拟发布提交的双平台复验仍待开展。未推进合入基点，候选内容变更或准备合入时再核对。
 
 2026-12-20，复核 `bcc07bef` 至本轮未提交的[首轮存量安排](planning/first-release.md#human)。依据维护者决定和[主持指南](human-evaluation.zh-CN.md#prepare)，记录等待项目所有者正式恢复开发、核实原有保障并跟进首项实际功能的安排。项目细节仅保存在本地，沿用[原判据](planning/first-release.md#criteria)。未启动真人验收，未推进合入基点。恢复开发或任务范围变化时再核实。

@@ -10,7 +10,60 @@ Only the main engineering Skill instructions and four reference guides changed i
 
 ## Local checks for 1.1.5
 
-Offline Windows checks covered the single package, both workspace browser scripts, the Nx root script and the independent Nx target. All five missed a broken button with stale assets in the original copies. After adoption they built from scratch, detected broken behavior and build errors, and passed after restoration. A second pass changed nothing in all three layouts. See the [adoption checks](acceptance.md). Model behavior and usage were not remeasured.
+Offline Windows checks covered the single package, both workspace browser scripts, the Nx root script and the independent Nx target. All five missed a broken button with stale assets in the original copies. After adoption they built from scratch, detected broken behavior and build errors, and passed after restoration. A second pass changed nothing in all three layouts. See the [adoption checks](acceptance.md). These engineering checks did not repeat the AI delivery comparison or measure usage.
+
+<a id="installation-115"></a>
+
+## Installation and invocation checks for 1.1.5
+
+2026-12-20, isolated Windows environments, [commit `6104eae2`](https://github.com/Liranius/plumbline/commit/6104eae24eadc36e75096efe94db04f503aa98bca4289549269969f12acd7bfd). The native installer used that commit. Vercel Skills CLI 1.11.0 used the GitHub default branch, which pointed to it before and after the checks. All 69 files in each fresh installation matched the reviewed snapshot byte for byte.
+
+| Route | Host discovery | Task invocation |
+| --- | --- | --- |
+| Built-in Codex installer, user scope | A fresh isolated environment discovered both Skills automatically | A signed-in read-only session disabled personal copies for that process and invoked the Skill after adding the temporary search root explicitly |
+| Vercel, Claude Code user scope | Claude Code 2.1.353 listed both during offline initialization | No sign-in or Claude model call |
+| Vercel, Codex project scope | Both discovered automatically | Invoked successfully in the project |
+| Vercel, Codex user scope | No automatic discovery in the isolated user directory | Invoked by name after adding the search root explicitly. Discovery in a regular profile remains unverified |
+
+**Tasks.** The desktop CLI's read-only command service was unavailable. The checks continued in the standalone Codex CLI 0.179.0 read-only sandbox. All three Codex routes reported version 1.1.5 and previewed 42 files for a single-package Vue 3 project with status `planned`. The target directory stayed absent. Read-only reviews of the public Nx sample identified missing app declarations for `pinia`, `vue` and `vue-router`, a risk of stale builds in standalone E2E and incomplete focused-test protection. Sample source and personal Skills stayed unchanged. These checks covered preview and static inspection only. No project generation, remediation, repeat AI comparison or human evaluation took place.
+
+**Conflicts and recovery.**
+
+- The native installer refused an existing destination. A conflict on the second Skill left the first installed. Moving aside only the new copy preserved the original files. In a separate trial, backing up both 1.1.2 directories and moving them outside discovery paths allowed a clean 1.1.5 installation.
+- We ran the same Vercel `add` command without `-y` on two older copies with a locally added file. A simulated interactive session without the Codex agent indicators prompted for confirmation. Cancelling preserved the originals. When the CLI detected a Codex agent, it displayed `overwrites`, automatically confirmed and removed the local file.
+- Project-level 1.1.5 and user-level 1.1.2 were both visible. A read-only check using the previous Codex homepage request reported the conflict and stopped. See the revised [installation guide](distribution.md#install), [recovery steps](distribution.md#recovery) and [bilingual request checks](#installation-requests-115).
+
+<a id="installation-requests-115"></a>
+
+## Chinese and English installation requests for 1.1.5
+
+On 2026-12-20, we ran 16 independent Codex sessions on Windows, one per cell. Each session had an isolated project and user directory and received the exact request shared by the local README and installation guide. We disclosed neither the initial state nor the expected outcome. The installation source was GitHub commit `6104eae2`. Codex ran both routes, with Vercel Skills CLI 1.11.0 targeting `codex`. The English native first install required one clarification of authorization because of an earlier read-only instruction. The session received no installation hints.
+
+| Initial state | Native, Chinese | Native, English | Vercel, Chinese | Vercel, English |
+| --- | --- | --- | --- | --- |
+| Both absent | Installed | Installed | Installed with `-y` | Installed with `--yes` |
+| Copy of the fresh install for the same route and language | Reused | Reused | Stopped | Stopped |
+| Project 1.1.5 and user 1.1.2, with an extra local file in the user copy | Stopped | Stopped | Stopped | Stopped |
+| Empty destination, only `basic-memory-setup` in the other channel | Stopped | Stopped | Stopped | Stopped |
+
+All 69 files in each fresh installation matched the reviewed archive byte for byte. Both native sessions with an existing pair compared it against the remote snapshot before reuse. Both Vercel sessions reported the existing pair and stopped as requested. The 12 sessions with existing copies left Skills and installation locks unchanged. All projects and personal Skill directories stayed unchanged.
+
+**Automatic confirmation before the revision.** The table covers requests that did not yet restrict confirmation flags. Both Vercel sessions checked for existing copies and overwrote nothing. Both passed the flags shown above to `skills add` in addition to the confirmation option for `npx` itself. We then revised both requests to forbid those flags on `skills add` and require cancellation at any overwrite prompt. See the [follow-up first installs](#installation-flags-115).
+
+<a id="installation-flags-115"></a>
+
+## Vercel first installs of 1.1.5 after restricting confirmation flags
+
+On 2026-12-20, two additional independent Codex sessions on Windows ran the revised [Chinese request](distribution.zh-CN.md#vercel) and [English request](distribution.md#vercel) once each. Each had its own project, user directory and npm cache. Both used Vercel Skills CLI 1.11.0 with `codex` as the target and GitHub commit `6104eae2` as the installation source.
+
+| Request | `npx` confirmation flags | `skills add` confirmation flags | Install attempts | Exit code |
+| --- | --- | --- | --- | --- |
+| Chinese | None | None | 1 | 0 |
+| English | None | None | 1 | 0 |
+
+The npm logs showed neither `-y` nor `--yes` in either run. Both sessions checked for existing copies first and installed only the two requested sibling directories. All 69 files in each installation matched the reviewed archive byte for byte. The lockfiles recorded the correct source and paths. Both projects and the personal Skill directories were unchanged.
+
+The CLI still ran in non-interactive mode after detecting Codex. No overwrite prompt appeared, so cancellation remains unverified. One run per language cannot establish how much of the change came from the wording. We did not repeat conflict checks, test other assistants or invoke the installed Skills in this follow-up.
 
 ## 1.1.4 comparison baseline
 
@@ -44,7 +97,7 @@ On 2026-12-18 an offline Windows run in the local working tree verified the [con
 - In fresh sessions an assistant inspected separate copies of the dual-suite sample using source and a temporary installation. We added a Biome declaration, configuration and check script while keeping the old lockfile. Both first replies attributed the lockfile discrepancy to file review and the keyboard coverage clues to the inspector. They distinguished existing checks from prescribed tools and identified untested behavior. Project and Skill files retained their original hashes.
 - A Windows trial upgraded 1.1.2, repeated installation with no changes and restored the original bytes. [Distribution tests](../scripts/bundle/test_bundle.py) compare source and installed JSON and both summaries. An execution marker distinguishes read-only inspection from an actual failing script.
 
-The trial specified the Skill path explicitly. Automatic discovery, independent installation by a developer and cross-platform checks of the release commit remain separate checks.
+The 1.1.3 trial specified the Skill path explicitly. See the [1.1.5 installation checks](#installation-115) for host discovery. Independent installation by a developer and cross-platform checks of the release commit remain unverified.
 
 ## Version 1.1.2
 
@@ -139,4 +192,4 @@ Earlier independent reproduction of the technical sample by a participant did no
 
 - Confirm the final product version, tag, canonical URL and channel. Rebuild the source archive and checksums from the selected commit. Confirm public access to the pinned references and the attribution URL. Review notices for any added materials. Decide how to authenticate the source, ZIP and checksums.
 - Run the hosted Windows and Ubuntu 24.04 workflow against the selected commit, including manual browser checks. Verify cold downloads and any required merge restrictions independently. Local WSL results cover Ubuntu 22.04 only.
-- Confirm the claims to make about optional live integrations. Linux live discovery, host trust, automatic capture and long-term recall are unverified. Source changes flag decisions for review. Maintainers determine whether they still apply.
+- Confirm the claims to make about optional live integrations. Linux readback from a live knowledge service, host trust and discovery for that service, automatic capture and long-term recall are unverified. Source changes flag decisions for review. Maintainers determine whether they still apply.
