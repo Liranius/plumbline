@@ -1,6 +1,6 @@
 # Plumbline 源码仓库治理
 
-本仓库采用工程规范 v1.18，对照仓内 engineering-standards 1.1.5。适用范围为仓库治理、Node 工具、Python 分发脚本和验证材料。根目录是私有开发工具包，`pnpm-workspace.yaml` 仅保存安装策略。三个 Vue 样例独立安装，保留各自的清单、锁文件、治理记录和故意缺口。根包不承担 Vue、Stylelint、Vitest、Vite 构建或 Nx 编排。相关前端检查在隔离的示例工程内执行。
+本仓库采用工程规范 v1.18，对照仓内 engineering-standards 1.1.6。适用范围为仓库治理、Node 工具、Python 分发脚本和验证材料。根目录是私有开发工具包，`pnpm-workspace.yaml` 仅保存安装策略。三个 Vue 样例独立安装，保留各自的清单、锁文件、治理记录和故意缺口。根包不承担 Vue、Stylelint、Vitest、Vite 构建或 Nx 编排。相关前端检查在隔离的示例工程内执行。
 
 维护用户入口、首版规划或验收规则前，先读[产品定位与核心交付物](knowledge/decisions/product-scope.md)。用户通过 AI 主动调用工程 Skill。指南验证开发者能否安装、委托和判断结果，工程验收独立验证脚本和样例。
 
@@ -53,9 +53,15 @@ git diff --check
 
 修改诊断、模板、依赖或浏览器流程时，按[验收示例](acceptance.zh-CN.md)追加双套件、存量和新建工程复验。预期键盘用例在修复前漏掉三项检查，修复后能逐条拦截并恢复，存量第二遍改动为零。对照 Chromium 的实际交互、故障位置及原件哈希。源码验收和使用者业务验收分别记录。
 
+### 依赖安全
+
+每月、发布前和变更依赖时执行 [`pnpm test:dependencies`](verification.zh-CN.md)。手动 CI 也执行这项在线检查。检查根包、样例和从审定安装包生成的三种工程。日常 PR 在 Node 与 Python 测试中核对已审查版本、覆盖范围和失败判定。不得把离线检查或主仓库的 Dependabot 结果当作生成工程审计。
+
+1.1.6 对三个上游包采用限版本的临时覆盖。Nx 24.1.1 固定的 minimatch 11.0.8 仍有[缓存问题](https://github.com/advisories/GHSA-3924-r96c-gp9w)。生成工程的 js-beautify 2.0.3 与 editorconfig 3.0.2 分别限制 glob 和 minimatch 的主版本，范围内没有对应修复。Liranius 每月及发布前复核，升级父包时先尝试移除覆盖，重新解析并验证七份锁文件、组件交互、格式化和 Nx 行为。无法兼容时重新选型或暂缓受影响的交付，不扩大为全局覆盖。
+
 ### 合并和复查
 
-`main` 只接受最新基线上的 PR，管理员同样遵守。禁止强推和删除，仅允许 rebase。必需检查为 `Check standards snapshot`、`Test engineering standards (ubuntu-24.04)` 和 `Test engineering standards (windows-latest)`。新增步骤在上述任务内运行。手动运行追加三组浏览器实验。保持检查名称稳定，重命名时同步调整平台保护。
+`main` 只接受最新基线上的 PR，管理员同样遵守。禁止强推和删除，仅允许 rebase。必需检查为 `Check standards snapshot`、`Test engineering standards (ubuntu-24.04)` 和 `Test engineering standards (windows-latest)`。新增步骤在上述任务内运行。手动运行追加在线依赖审计和三组浏览器实验。保持检查名称稳定，重命名时同步调整平台保护。
 
 当前仅有一位可写成员，审批数为 0。维护人逐项核对差异、检查结果及例外。增加可审查成员后复查独立审批要求。工作流、快照、许可和发布改动重点复核。平台复验使用专用 PR 验证非末尾违规提交、检查失败、取消、跳过和过期结果被阻止，修复后重跑并确认可合并。
 
@@ -70,6 +76,8 @@ git diff --check
 有变更时运行 `pnpm knowledge:check --since <起始提交>`。基点失效时改用 `--all`，按 `nextOffset` 翻页，逐项检查来源、待决提议和替代关系。MCP 未命中时用 `pnpm knowledge:find 反例 --scope current`，提议、历史分别用 `pending`、`history`。完整性告警会返回非零。清理前检查入链并保留历史。只读查询和扫描均不推进复核基点。
 
 ## 复核记录
+
+2026-12-22，复核 `5d683798` 至 [1.1.6 依赖维护](release-candidate.zh-CN.md#dependencies-116)的本地变更。在[产品定位](knowledge/decisions/product-scope.md)记录保留新建能力和生成器的决定。复查[样例边界](knowledge/decisions/example-boundary.md)，三个样例只更新依赖、安装策略及锁文件，预设缺口和恢复要求保留。复查[安装渠道](knowledge/decisions/skill-installation.md)，两个目录继续配套，离线预览可用。公开渠道记录仍对应当时版本。未推进合入基点。
 
 2026-12-20，复核 `6104eae2` 至本轮未提交的双语安装指引、候选记录和指南测试。按[隔离复验](release-candidate.zh-CN.md#installation-115)、[首轮双语委托](release-candidate.zh-CN.md#installation-requests-115)和[限制参数后的两次首装](release-candidate.zh-CN.md#installation-flags-115)补充[安装渠道](knowledge/decisions/skill-installation.md)的只读检查、冲突恢复和自动确认参数限制。两次首装均未附加自动确认参数，未触发覆盖提示。按[产品定位](knowledge/decisions/product-scope.md)保留主动委托和同级配套。未变更分发内容，未推进合入基点。安装器行为或搜索路径变化时再复核。
 

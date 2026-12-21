@@ -102,6 +102,21 @@ class SkillTests(unittest.TestCase):
                 self.assertEqual(generated['files'], sum(not key.startswith('.git/') for key in before))
                 self.assertEqual(generated['application'], '.' if layout == 'single' else 'apps/web')
                 self.assertEqual(generated['skillVersion'], bundle.VERSION)
+                packages = ['package.json'] if layout == 'single' else ['package.json', 'apps/web/package.json']
+                for manifest in packages:
+                    versions = json.loads(before[manifest])['devDependencies']
+                    self.assertEqual(versions['vite'], '8.3.8')
+                    self.assertEqual(versions['vitest'], '4.1.12')
+                tools = json.loads(before['package.json'])['devDependencies']
+                self.assertEqual(tools['eslint'], '10.15.0')
+                self.assertEqual(tools.get('nx'), '24.1.1' if layout == 'nx' else None)
+                policy = before['pnpm-workspace.yaml'].decode()
+                self.assertEqual(policy.count('overrides:'), 1)
+                expected = ["  'js-beautify@2.0.3>glob': 14.0.7",
+                            "  'editorconfig@3.0.2>minimatch': 11.0.13"]
+                if layout == 'nx':
+                    expected.append("  'nx@24.1.1>minimatch': 11.0.13")
+                self.assertEqual(policy.split('overrides:\n')[1].splitlines(), expected)
                 self.assertEqual(generated['standardsVersion'], bundle.SPEC)
                 self.assertEqual(generated['identity'], {'primaryProject': layout, 'repository':'local/'+layout})
                 self.assertEqual(len(generated['schemas']), 3)

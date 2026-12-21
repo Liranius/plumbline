@@ -69,13 +69,27 @@ python -B -X utf8 scripts/bundle/bundle.py restore --backup BACKUP_PATH --dest .
 
 ## 维护者核对分发内容
 
-默认输出 `scripts/bundle/.runtime/plumbline-skills-1.1.5.zip`，可用 `--archive PATH` 改位置。顶层仅有 manifest.json 和两套 Skill 目录。校验器对照可信的 [sources.json](../scripts/bundle/sources.json) 和 [skills.json](../scripts/bundle/skills.json) 核对清单和每个文件。哈希只用于核对内容，发布者身份需要独立确认。[候选 ZIP](release-candidate.zh-CN.md) 固定条目顺序，采用无压缩存储。Skill、规范 v1.18 和产品发行版分别编号。
+默认输出 `scripts/bundle/.runtime/plumbline-skills-1.1.6.zip`，可用 `--archive PATH` 改位置。顶层仅有 manifest.json 和两套 Skill 目录。校验器对照可信的 [sources.json](../scripts/bundle/sources.json) 和 [skills.json](../scripts/bundle/skills.json) 核对清单和每个文件。哈希只用于核对内容，发布者身份需要独立确认。[候选 ZIP](release-candidate.zh-CN.md) 固定条目顺序，采用无压缩存储。Skill、规范 v1.18 和产品发行版分别编号。
 
 `check` 只读。它核对七份来源、对应章节、指导及模板路径、许可和两套 Skill 的文件摘要。规范内容按 LF 计算 SHA-256，包内文件逐字节校验。维护者审阅条款、实现、许可与反例后才能运行 `python -B -X utf8 scripts/bundle/bundle.py snapshot`，检查两份 JSON 的差异。CI 不刷新快照。
 
 ## 模板边界与测试
 
 任务执行测试另需 pnpm 12.4.2。
+
+### 依赖安全复查
+
+在 Plumbline 根目录先用 `pnpm install --frozen-lockfile` 安装维护工具。使用受信任的包源，审计会将公开依赖名称和版本提交给配置的注册表。
+
+```sh
+pnpm test:dependencies
+```
+
+[审计入口](../verification/dependencies.mjs)检查根锁文件和三个样例副本，再从核验过的 ZIP 临时生成单包、工作区和 Nx 工程。后三份锁文件使用 `--lockfile-only --ignore-scripts` 全新解析。七份锁文件均用 `pnpm audit --json` 检查，包含开发依赖。记录每项摘要，与完整工程复验的锁文件摘要对照。版本解析变化时重新核对差异。
+
+检查器还会比对安装策略与锁文件中的 `overrides`，逐项核实指定版本的父包及其每个 peer 依赖组合实际使用的子包版本。父包消失或覆盖未生效时，先评估移除覆盖并重新解析。任何公告、查询失败或报告不完整也会使检查失败。离线时只能验证已知版本的回归，在线审计保留为待验证。此入口不接受用户工程，不自动修复依赖。已接入项目需要单独审查自身锁文件。
+
+### 模板验证
 
 [生成器](../skills/engineering-standards/scripts/scaffold.mjs)仅接受尚不存在、空或仅含 .git 的目录。已有工程先[只读诊断](quickstart.zh-CN.md)。三种布局都可离线生成，安装应用依赖和真实知识服务需独立验证。官方 bm-* 技能按需[从固定版本本地副本导入](../skills/engineering-standards/references/repository.md)。默认包包含三份带 AGPL 许可的派生 schema。
 

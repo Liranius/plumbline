@@ -167,6 +167,30 @@ class GuideTests(unittest.TestCase):
                 for anchor in ('install', 'upgrade', 'loaded'):
                     self.assertIn(f'(#{anchor})', recovery)
 
+    def test_dependency_audit_matches_across_candidate_guides(self):
+        rows = []
+        for lang in ('en', 'zh'):
+            page = guide('docs/release-candidate', lang)
+            audit = candidate_record(lang, 'dependencies-116')
+            for marker in ('1.1.5', '1.1.6', '5d683798', '8.3.8', '4.1.12', '24.1.1',
+                           '14.0.7', '11.0.13', 'GHSA-p4f5-76q4-ffq7'):
+                self.assertIn(marker, audit)
+            self.assertIn(bundle.VERSION, guide('docs/distribution', lang))
+            self.assertIn('pnpm test:dependencies', blocks(guide('docs/verification', lang), 'sh'))
+            self.assertIn('pnpm test:dependencies', '\n'.join(blocks(page, 'sh')).splitlines())
+            overrides = section(page, 'overrides-116').split('\n## ', 1)[0]
+            trials = table_rows(overrides)
+            self.assertEqual([r[1] for r in trials], ['`^13.0.6`', '`~10.2.4`', '`11.0.8`'])
+            for row, count in zip(trials, (4, 2, 1)):
+                self.assertIn(f' {count} ', row[2])
+            self.assertIn('WSL Ubuntu 22.04', overrides)
+            rows.append([row[1:] for row in table_rows(audit)])
+        self.assertEqual(rows[0], rows[1])
+        self.assertEqual([r[:2] for r in rows[0]],
+                         [[str(v), '0'] for v in (2, 9, 9, 10, 13, 13, 14)])
+        for row in rows[0]:
+            self.assertRegex(row[2], r'^`[a-f0-9]{12}`$')
+
     def test_candidate_separates_discovery_invocation_and_unverified_routes(self):
         for lang, suffix, offline, manual in [
             ('zh', '.zh-CN.md', '未调用 Claude 模型', ('未自动发现', '显式加入', '待验证')),
@@ -386,7 +410,7 @@ class GuideTests(unittest.TestCase):
             with self.subTest(language=lang):
                 page = guide('docs/human-evaluation', lang)
                 prep = section(page, 'prepare')
-                self.assertIn('1.1.5', prep)
+                self.assertIn(bundle.VERSION, prep)
                 self.assertRegex(prep, r'fresh session|新会话')
                 self.assertRegex(prep, r'everyday settings intact|无需清空记忆')
                 evidence = section(page, 'evidence')

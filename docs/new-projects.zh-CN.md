@@ -14,6 +14,8 @@ node verification/new-projects.mjs --install-browser
 
 [验收脚本](../verification/new-projects.mjs)只操作临时样例，不接受目标路径。它重建 ZIP，按审核过的摘要校验，在临时目录安装两套 Skill，再调用安装后的生成器。先验证预览不写入、生成成功且再次生成会拒绝覆盖。生成目录首次解析依赖，运行格式化，并提交锁文件。接下来从该提交执行独立克隆，移除远端，在没有 node_modules 的副本中运行 `pnpm install --frozen-lockfile`。锁文件约束的是这次生成的工程。跨日期重新解析依赖时，传递依赖仍可能变化。
 
+对照[依赖安全复查](verification.zh-CN.md)的摘要。独立副本临时挂载 Vue 组件，点击后检查 HTML。Vue Test Utils 可以使用内置格式化代码，因此另行调用它依赖的 js-beautify 命令行工具。检查根级与含空格的嵌套路径、两种缩进，以及不匹配文件和 node_modules 保持原样。探针执行后移除。Nx 另验项目名通配符的选中与排除、任务执行与缓存。
+
 | 环节 | 通过判据 |
 | --- | --- |
 | 常规检查 | 缺少知识运行时时给出 setup 提示。格式、Lint、Vitest、类型和构建均通过。Chromium 在独占端口打开生产产物，点击后 Count 0 变为 Count 1 |

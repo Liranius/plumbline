@@ -13,7 +13,7 @@ from zipfile import BadZipFile, ZipFile, ZipInfo, ZIP_STORED
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 NAMES = ('engineering-standards', 'basic-memory-setup')
-VERSION = '1.1.5'
+VERSION = '1.1.6'
 SPEC = 'v1.18'
 DEFAULT_ARCHIVE = HERE / '.runtime' / f'plumbline-skills-{VERSION}.zip'
 COVERAGE = {

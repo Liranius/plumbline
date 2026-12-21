@@ -6,3 +6,5 @@ strictPeerDependencies: true
 allowBuilds:
   esbuild: false
   nx: false
+overrides:
+  'nx@24.1.1>minimatch': 11.0.13

@@ -37,7 +37,7 @@ export function verifySteps(event, steps) {
     'clean',
   ];
   if (event === 'pull_request') required.push('commits');
-  if (event === 'workflow_dispatch') required.push('dual', 'existing', 'generated');
+  if (event === 'workflow_dispatch') required.push('dependencies', 'dual', 'existing', 'generated');
   const failed = required.filter((id) => steps[id]?.outcome !== 'success');
   if (failed.length) throw new Error('Required steps did not succeed: ' + failed.join(', '));
 }

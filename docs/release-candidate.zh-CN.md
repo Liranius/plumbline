@@ -2,7 +2,53 @@
 
 [English](release-candidate.md) · [适用范围](scope.zh-CN.md) · [验收示例](acceptance.zh-CN.md) · [分发与恢复](verification.zh-CN.md#controlled)
 
-2026-12-19 · 首版候选，尚未发布。产品拟用 v1.0.0，计划通过 GitHub Releases 分发。源码应保留校验器、两份审定快照、样例、指南及[许可清单](../THIRD_PARTY_NOTICES.md)。单独的 Skill 安装包包含 69 个文件和一份清单。Skill 版本 1.1.5 与规范修订 v1.18 分别标识对应组件。
+2026-12-22 · 首版候选，尚未发布。产品拟用 v1.0.0，计划通过 GitHub Releases 分发。源码应保留校验器、两份审定快照、样例、指南及[许可清单](../THIRD_PARTY_NOTICES.md)。单独的 Skill 安装包包含 69 个文件和一份清单。Skill 版本 1.1.6 与规范修订 v1.18 分别标识对应组件。
+
+**plumbline-skills-1.1.6.zip** · SHA-256 `52fb95636d20d2eb91cf46ddd81958844c6303ea56df514f969920b4b0152464`
+
+<a id="dependencies-116"></a>
+
+## 1.1.6 依赖安全维护
+
+保留现有生成器和三种布局。安装包中仅工程 Skill 主指引、治理参考、公共开发依赖和生成器有变化。新建工程使用 Vite 8.3.8、ESLint 10.15.0 和 Vitest 4.1.12。Nx 工程使用 24.1.1。存量接入应按项目实际锁文件复核，更新 Skill 不会修改已有项目。
+
+2026-12-22 在 Windows 用 Node 24.21.0 和 pnpm 12.4.2 运行[同一审计](verification.zh-CN.md)。基线取自 `5d683798`，候选取自本地工作区。根包和三个样例使用各自锁文件。新建工程用对应 ZIP 重新解析。下表为每份锁文件命中的公告数，右列为候选锁文件 SHA-256 前 12 位。
+
+| 工程 | 1.1.5 | 1.1.6 | 候选锁摘要 |
+| --- | ---: | ---: | --- |
+| 根包 | 2 | 0 | `37f86b6e8430` |
+| 双套件样例 | 9 | 0 | `335206d4468f` |
+| 存量单包样例 | 9 | 0 | `08852425e068` |
+| 存量 Nx 样例 | 10 | 0 | `813e4509b454` |
+| 新建单包 | 13 | 0 | `5cf285ac84db` |
+| 新建工作区 | 13 | 0 | `677bf174e53c` |
+| 新建 Nx | 14 | 0 | `be3db382de1a` |
+
+基线七项均被拦截，跨工程去重后有 14 条公告，包含 [Vite 开发服务问题](https://github.com/advisories/GHSA-p4f5-76q4-ffq7)。GitHub 按仓库文件统计的告警与此表口径不同。零命中只对应本次解析和查询。注册表更新、后续解析、存量项目及远端告警状态需要各自核实。
+
+Vue Test Utils 经 js-beautify 引入的 glob 和 editorconfig 使用的 minimatch 需要跨主版本修复。仅对 js-beautify 2.0.3 指定 glob 14.0.7，对 editorconfig 3.0.2 和 Nx 24.1.1 指定 minimatch 11.0.13。父包升级时[复查并尝试移除覆盖](engineering-governance.md)。本轮未进行公开安装复验、模型对照或真人验收。
+
+首次本地复验通过 45 项 Node 测试、55 项 Python 测试和根仓库治理回归。双套件保留三项预设漏检并验证修复和恢复。三种存量布局的五个独立 E2E 入口通过旧构建等反例复验，第二遍接入均无改动。三种新建布局的锁摘要与审计一致，冻结安装、组件挂载与点击、HTML 输出、通配符与缩进、生产构建、Chromium、故障恢复、提交和知识历史检查均通过。Nx 验证了缓存命中与失效。未启用真实知识服务，托管 CI 待验证。
+
+<a id="overrides-116"></a>
+
+### 三处临时覆盖复核
+
+以新建 Nx 工程为对照，每次只撤下一条覆盖，重新解析并审计锁文件，不运行撤销修复后的依赖。保留三条时为零告警。
+
+| 父包与子包 | 上游约束 | 撤下后的解析及影响 |
+| --- | --- | --- |
+| js-beautify 2.0.3 → glob | `^13.0.6` | glob 13.0.7 和 minimatch 10.2.6 共 4 条中危 |
+| editorconfig 3.0.2 → minimatch | `~10.2.4` | minimatch 10.2.6 有 2 条中危，与上一行重复 |
+| Nx 24.1.1 → minimatch | `11.0.8` | minimatch 11.0.8 有 1 条低危，存量 Nx 样例副本也复现 |
+
+这些结果说明依赖版本命中公告，未验证漏洞能否在业务中触发。保留前两处跨主版本覆盖和 Nx 的补丁覆盖，父包更新时重新评估。用不含 Nx 的单包工程确认无效的 Nx 覆盖可通过原生审计，新增的依赖关系检查能拒绝它。
+
+复核后，Windows 通过 46 项 Node 测试、55 项 Python 测试、根仓库治理和三种新建布局的完整工程回归。七份锁文件的覆盖检查和在线审计均通过，候选 ZIP 摘要不变。
+
+Windows 与 WSL Ubuntu 22.04 使用同一份新建 Nx 锁文件，分别验证组件交互、格式化工具的递归文件筛选与排除、分目录缩进、Nx 项目筛选与缓存、工程检查和 Chromium。Ubuntu 在临时目录补齐浏览器运行库。该次 Linux 检查仅覆盖新建 Nx，未覆盖托管 Ubuntu 24.04。
+
+## 1.1.5 历史记录
 
 **plumbline-skills-1.1.5.zip** · SHA-256 `110fc46881d9e50b280a5999c398f540ca2bb5cf905ddccf940ca4cb18cd0531`
 
@@ -118,14 +164,17 @@ python -B -X utf8 scripts/bundle/bundle.py check
 python -B -X utf8 scripts/bundle/bundle.py build
 python -B -X utf8 scripts/bundle/bundle.py verify
 python -B -X utf8 -m unittest discover -s scripts/bundle -v
-node --test verification/dual-suite.test.mjs verification/existing.test.mjs verification/new-projects.test.mjs verification/efficiency.test.mjs
+pnpm install --frozen-lockfile
+pnpm check
+pnpm test:governance
+pnpm test:dependencies
 node verification/dual-suite.mjs --install-browser
 node verification/existing.mjs
 node verification/new-projects.mjs
 git status --porcelain
 ```
 
-已有 pnpm 元数据、依赖包和 Chromium 时，可按[验收示例](acceptance.zh-CN.md)切换为离线命令。[工作流](../.github/workflows/engineering-standards.yml)在两个平台上检查快照、打包并运行测试，手动触发时再跑三条浏览器复验命令。
+已有 pnpm 元数据、依赖包和 Chromium 时，可按[验收示例](acceptance.zh-CN.md)离线复验工程行为。依赖审计仍需联网。[工作流](../.github/workflows/engineering-standards.yml)在两个平台上检查快照、打包并运行测试，手动触发时追加在线审计和三条浏览器复验命令。
 
 ## 验收依据与维护入口
 
@@ -173,7 +222,7 @@ git status --porcelain
 
 [首版方案](planning/first-release.md#human) · [存量项目主持流程](human-evaluation.zh-CN.md) · [空白记录模板](human-evaluation.zh-CN.md#record) · [判定依据](planning/first-release.md#criteria)
 
-首轮优先看新版首页对决定的帮助、1.1.5 在真实存量任务中的交付价值及后续开发的帮助与摩擦。优先使用日常助手中未接触方案和历史结论的新会话，记下可能影响判断的既有上下文及工作目录指引。观察已落地的检查和项目约定，日常开发未再次调用 Skill 不算失败。
+首轮优先看新版首页对决定的帮助、1.1.6 在真实存量任务中的交付价值及后续开发的帮助与摩擦。优先使用日常助手中未接触方案和历史结论的新会话，记下可能影响判断的既有上下文及工作目录指引。观察已落地的检查和项目约定，日常开发未再次调用 Skill 不算失败。
 
 期望两位开发者分别独立完成存量接入和新建项目，新建尽量跟到首个真实功能。没有需求就待观察。条件具备时覆盖至少一次公开首装到调用。先保留自然选择，版本不同时经参与者同意且在授权范围内才可继续试用可信候选版。[分段记录证据](human-evaluation.zh-CN.md#evidence)，复用、预装和本地试用不证明公开首装。
 
