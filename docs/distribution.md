@@ -26,7 +26,7 @@ Resolve links and count links to the same directory once. Record paths, sources,
 | One unmodified pair from the intended trusted revision under one parent | [Confirm discovery](#loaded) and reuse it without switching channels. The Vercel request instructs the assistant to report existing copies and stop installation |
 | A partial pair, separate copies, version mismatch, local edits or unknown origin | Stop and list the paths, sources and differences. Follow [conflict and recovery steps](#recovery) |
 
-The GitHub examples follow the main branch. Its engineering Skill may differ from the 1.1.5 candidate described here. Record the actual source, commit and location. Pinning the CLI version only pins the installation tool.
+The GitHub examples follow the main branch. Its engineering Skill may differ from the 1.1.6 candidate described here. Record the actual source, commit and location. Pinning the CLI version only pins the installation tool.
 
 <a id="codex"></a>
 

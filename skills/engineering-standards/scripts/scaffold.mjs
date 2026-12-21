@@ -92,7 +92,17 @@ templates('vue-vite', app);
 if (multi) templates('workspace');
 if (nx) templates('nx');
 const deps = JSON.parse(read(join(assets, 'common/dev.json')));
-if (nx) deps.nx = '24.0.3';
+if (nx) deps.nx = '24.1.1';
+// Keep exceptions local to the parents whose declared ranges exclude a fix.
+const policy = 'pnpm-workspace.yaml';
+files.set(
+  policy,
+  files.get(policy).trimEnd() +
+    '\n# Recheck these security exceptions when upgrading the parent packages.\noverrides:\n' +
+    "  'js-beautify@2.0.3>glob': 14.0.7\n" +
+    "  'editorconfig@3.0.2>minimatch': 11.0.13\n" +
+    (nx ? "  'nx@24.1.1>minimatch': 11.0.13\n" : ''),
+);
 const toolchain = {
   engines: { node: '>=24.21.0 <25', pnpm: '12.4.2' },
   packageManager: 'pnpm@12.4.2',

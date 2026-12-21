@@ -96,6 +96,11 @@ jobs:
         id: knowledge
         working-directory: .
         run: pnpm run knowledge:check --all
+      - name: Audit repository locks and all three projects from the reviewed archive
+        id: dependencies
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: .
+        run: pnpm run test:dependencies
       - name: Verify dual-suite faults and recovery in Chromium
         id: dual
         if: github.event_name == 'workflow_dispatch'

@@ -82,16 +82,28 @@ test('pull requests must check the full commit range, including after a base cha
   }
 });
 
-test('browser experiments are required on dispatch, independent of PR commit checks', () => {
+test('live dependency audits and browser checks are required on dispatch', () => {
   const skipped = { outcome: 'skipped' };
   const steps = {
     ...success,
     commits: skipped,
+    dependencies: skipped,
     dual: skipped,
     existing: skipped,
     generated: skipped,
   };
   verifySteps('push', steps);
-  assert.throws(() => verifySteps('workflow_dispatch', steps), /dual, existing, generated/);
+  assert.throws(
+    () => verifySteps('workflow_dispatch', steps),
+    /dependencies, dual, existing, generated/,
+  );
+  const audit = workflow.jobs.tests.steps.find((s) => s.id === 'dependencies');
+  assert.equal(audit.run, 'pnpm run test:dependencies');
+  assert.equal(audit.if, "github.event_name == 'workflow_dispatch'");
+  for (const outcome of ['failure', 'skipped', 'cancelled'])
+    assert.throws(
+      () => verifySteps('workflow_dispatch', { ...success, dependencies: { outcome } }),
+      /dependencies/,
+    );
   verifySteps('workflow_dispatch', { ...success, commits: skipped });
 });

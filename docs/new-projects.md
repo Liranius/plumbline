@@ -14,6 +14,8 @@ Omit `--install-browser` if Chromium is ready. Use `--offline` instead with a po
 
 The [verifier](../verification/new-projects.mjs) only handles temporary samples. It rebuilds the ZIP, checks the reviewed hashes and installs both Skills in a temporary directory. It invokes the installed generator, verifies a read-only preview and rejects a second generation into the populated directory. The seed resolves dependencies, runs formatting and commits its lockfile. A separate clone with no remote or node_modules then runs `pnpm install --frozen-lockfile`. The lock applies to this generated project. Future independent resolutions can select different transitive versions.
 
+Compare the lock digests with the [dependency audit](verification.md). The independent checkout mounts a Vue component and checks the HTML after a click. Vue Test Utils can use bundled formatting code, so the verifier separately runs its js-beautify CLI dependency. It checks matching at the probe root and in a subdirectory with a space, two indentation settings and preservation of unmatched files and node_modules. It then removes the probes. Nx checks cover project inclusion and exclusion by wildcard, task execution and caching.
+
 | Check | Required evidence |
 | --- | --- |
 | Normal operation | A missing knowledge runtime prompts for setup. Formatting, linting, Vitest, type checks and production build pass. Chromium opens the production output on a dedicated port and clicks Count 0 to reach Count 1 |

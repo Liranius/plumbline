@@ -10,6 +10,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -18,7 +19,7 @@ import { verifyHistory } from './continuity.mjs';
 import { command, freePort, git, inject, snapshot, checkProbe, expectListed } from './support.mjs';
 
 const repo = resolve(import.meta.dirname, '..');
-const layouts = ['single', 'workspace', 'nx'];
+export const layouts = ['single', 'workspace', 'nx'];
 const read = (root, file) => readFileSync(join(root, file), 'utf8');
 const identity = [
   '-c',
@@ -322,6 +323,14 @@ function nxChecks(root) {
   );
   assert.equal(graph.root, 'apps/web');
   assert.equal(graph.targets.bundle.cache, true);
+  // Project selection exercises Nx's JS matcher even if hashing uses native code.
+  const selected = (patterns) =>
+    JSON.parse(
+      command(root, 'pnpm', ['exec', 'nx', 'show', 'projects', '--projects=' + patterns, '--json'])
+        .stdout,
+    );
+  assert.deepEqual(selected('@reader-*/w*'), ['@reader-nx/web']);
+  assert.deepEqual(selected('@reader-*/*,!@reader-*/w*'), []);
   const build = (...args) =>
     command(root, 'pnpm', [
       'exec',
@@ -344,7 +353,9 @@ function nxChecks(root) {
       assert(!cached.test(result) && result.includes('modules transformed'), result);
     },
   );
-  console.log('  Nx · uncached bundle, cache hit and invalidation passed');
+  console.log(
+    '  Nx · project selection, exclusion, uncached bundle, cache hit and invalidation passed',
+  );
 }
 
 // A misplaced scratch checkout must never double the test suite. Exercise the
@@ -379,6 +390,64 @@ function testDiscovery(root, app) {
   );
 }
 
+// The Vue wrapper can use bundled HTML formatting. Exercise the separate CLI directly.
+function checkBeautifier(root) {
+  const require = createRequire(join(root, 'package.json'));
+  const fromUtils = createRequire(require.resolve('@vue/test-utils'));
+  const cli = fromUtils.resolve('js-beautify/js/bin/js-beautify.js');
+  const dir = mkdtempSync(join(root, 'tests', 'matcher-'));
+  const original = 'if(true){check()}\n';
+  const readProbe = (file) => readFileSync(join(dir, file), 'utf8');
+  try {
+    mkdirSync(join(dir, 'nested space'));
+    mkdirSync(join(dir, 'node_modules'));
+    writeFileSync(join(dir, '.editorconfig'), '[nested space/*.js]\nindent_size = 3\n');
+    const excluded = ['nested space/skip.js', 'node_modules/format-ignore.js'];
+    for (const file of ['format-main.js', 'nested space/format-child.js', ...excluded])
+      writeFileSync(join(dir, file), original);
+    command(root, process.execPath, [
+      cli,
+      '--editorconfig',
+      'tests/' + basename(dir) + '/**/format-*.js',
+    ]);
+    assert(readProbe('format-main.js').includes('\n  check()'));
+    assert(readProbe('nested space/format-child.js').includes('\n   check()'));
+    for (const file of excluded) assert.equal(readProbe(file), original);
+  } finally {
+    assert(
+      !lstatSync(dir).isSymbolicLink() &&
+        dirname(realpathSync.native(dir)) === realpathSync.native(join(root, 'tests')),
+    );
+    rmSync(dir, { recursive: true });
+  }
+}
+
+function vueToolChecks(root, app) {
+  checkBeautifier(root);
+  const test = join(root, app, 'src/__tests__/mount.test.ts');
+  writeFileSync(
+    test,
+    `// @vitest-environment jsdom
+import { expect, test } from 'vitest'
+import { mount } from '@vue/test-utils'
+import App from '../App.vue'
+test('component interaction', async () => {
+  const wrapper = mount(App)
+  await wrapper.get('button').trigger('click')
+  expect(wrapper.html()).toContain('Count 1')
+  wrapper.unmount()
+})
+`,
+    { flag: 'wx' },
+  );
+  try {
+    command(root, 'pnpm', ['exec', 'vitest', 'run', 'mount.test.ts']);
+  } finally {
+    rmSync(test);
+  }
+  console.log('  Vue Test Utils · mount, click, HTML, glob and EditorConfig passed');
+}
+
 async function verify(parent, tools, layout, options) {
   console.log('Checking', layout);
   mkdirSync(parent);
@@ -394,6 +463,7 @@ async function verify(parent, tools, layout, options) {
   rejected(cold, ['pnpm knowledge:setup']);
   assert(!existsSync(join(isolated, 'runtime-0.24.1')));
   installChecks(root, app, offline);
+  vueToolChecks(root, app);
   testDiscovery(root, app);
   if (options['install-browser'])
     command(root, 'pnpm', ['exec', 'playwright', 'install', 'chromium']);
@@ -444,14 +514,19 @@ async function main() {
     !(values.offline && values['install-browser']),
     'Choose either --offline or --install-browser',
   );
+  await withInstalledSkills(values.keep, async (folder, tools) => {
+    for (const layout of values.layout ? [values.layout] : layouts)
+      await verify(join(folder, layout), tools, layout, values);
+  });
+}
+
+export async function withInstalledSkills(keep, run) {
   const parent = realpathSync.native(tmpdir());
   const folder = mkdtempSync(join(parent, 'pl-new-'));
   try {
-    const tools = unpack(folder);
-    for (const layout of values.layout ? [values.layout] : layouts)
-      await verify(join(folder, layout), tools, layout, values);
+    await run(folder, unpack(folder));
   } finally {
-    if (values.keep) console.log('Retained copy: ' + folder);
+    if (keep) console.log('Retained copy: ' + folder);
     else {
       assert.equal(dirname(folder), parent);
       assert(

@@ -69,13 +69,27 @@ Only Skills present in the backup are restored. Any differing current version is
 
 ## Check distribution contents as a maintainer
 
-The default output is `scripts/bundle/.runtime/plumbline-skills-1.1.5.zip`. Use `--archive PATH` to select another location. The top level contains manifest.json and both Skill directories. Verification checks the manifest, inventory and each file against trusted [sources.json](../scripts/bundle/sources.json) and [skills.json](../scripts/bundle/skills.json). Authenticate the publisher independently. The [candidate ZIP](release-candidate.md) stores files uncompressed in a fixed order. The Skills, standards v1.18 and product releases have independent versions.
+The default output is `scripts/bundle/.runtime/plumbline-skills-1.1.6.zip`. Use `--archive PATH` to select another location. The top level contains manifest.json and both Skill directories. Verification checks the manifest, inventory and each file against trusted [sources.json](../scripts/bundle/sources.json) and [skills.json](../scripts/bundle/skills.json). Authenticate the publisher independently. The [candidate ZIP](release-candidate.md) stores files uncompressed in a fixed order. The Skills, standards v1.18 and product releases have independent versions.
 
 The read-only `check` compares seven sources, section mappings, guide and asset paths, notices and the two Skill trees. Standards use SHA-256 after LF normalization. Payload hashes cover exact bytes. After reviewing the clauses, implementation, licenses and failure cases, maintainers can run `python -B -X utf8 scripts/bundle/bundle.py snapshot` and inspect both JSON diffs. CI never refreshes them.
 
 ## Templates and tests
 
 Task execution tests also need pnpm 12.4.2.
+
+### Check dependency security
+
+Install the maintenance tools with `pnpm install --frozen-lockfile` at the Plumbline root first. Use a trusted registry. The audit sends public dependency names and versions to the configured registry.
+
+```sh
+pnpm test:dependencies
+```
+
+The [audit](../verification/dependencies.mjs) checks the root lockfile and copies of the three examples. It generates single-package, workspace and Nx projects from the verified ZIP and resolves fresh locks with `--lockfile-only --ignore-scripts`. All seven checks use `pnpm audit --json` and include development dependencies. Compare the printed lock digests with the full engineering runs. Review any differences when resolution changes.
+
+The check compares workspace and lockfile `overrides` and verifies the resolved child version for every peer variant of each pinned parent. A missing parent or ineffective override fails the check. Evaluate removing it and resolve again. Any advisory, failed query or incomplete report also fails the check. Offline tests cover known version regressions only. Leave the online audit unverified when offline. The command accepts no user project and applies no fixes. Review existing projects against their own lockfiles.
+
+### Verify templates
 
 The [generator](../skills/engineering-standards/scripts/scaffold.mjs) accepts a new directory, an empty directory or one containing only .git. Use [read-only inspection](quickstart.md) for existing projects. All three layouts can be generated offline. Application installs and live knowledge services require separate checks. The five official bm-* Skills are an [optional local import](../skills/engineering-standards/references/repository.md) from a pinned copy. Three derived schemas ship with their AGPL license.
 

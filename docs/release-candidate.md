@@ -2,7 +2,53 @@
 
 [简体中文](release-candidate.zh-CN.md) · [Scope](scope.md) · [Acceptance examples](acceptance.md) · [Distribution](verification.md#controlled)
 
-First release candidate, 2026-12-19. Still unpublished. The planned product release is v1.0.0 via GitHub Releases. Keep the source with its verifier, two reviewed JSON snapshots, examples, guides and [license inventory](../THIRD_PARTY_NOTICES.md). The separate Skills archive contains 69 files plus the manifest. Skill version 1.1.5 and standards revision v1.18 identify different components.
+First release candidate, 2026-12-22. Still unpublished. The planned product release is v1.0.0 via GitHub Releases. Keep the source with its verifier, two reviewed JSON snapshots, examples, guides and [license inventory](../THIRD_PARTY_NOTICES.md). The separate Skills archive contains 69 files plus the manifest. Skill version 1.1.6 and standards revision v1.18 identify different components.
+
+**plumbline-skills-1.1.6.zip** · SHA-256 `52fb95636d20d2eb91cf46ddd81958844c6303ea56df514f969920b4b0152464`
+
+<a id="dependencies-116"></a>
+
+## Dependency security in 1.1.6
+
+The generator still supports all three layouts. Only the main engineering Skill instructions, repository reference, shared development dependencies and generator changed in the archive. New projects use Vite 8.3.8, ESLint 10.15.0 and Vitest 4.1.12. Nx projects use 24.1.1. Review the actual lockfile when adopting standards. Upgrading the Skill leaves existing projects untouched.
+
+On 2026-12-22 we ran the [same audit](verification.md) on Windows with Node 24.21.0 and pnpm 12.4.2. We compared the baseline at `5d683798` with the local candidate. The root and three examples used their respective lockfiles. New projects resolved dependencies from each version's ZIP. Counts are advisories per lockfile. The last column shows the first 12 characters of the candidate lockfile SHA-256.
+
+| Project | 1.1.5 | 1.1.6 | Candidate lock |
+| --- | ---: | ---: | --- |
+| Root | 2 | 0 | `37f86b6e8430` |
+| Dual-suite example | 9 | 0 | `335206d4468f` |
+| Existing single package | 9 | 0 | `08852425e068` |
+| Existing Nx | 10 | 0 | `813e4509b454` |
+| New single package | 13 | 0 | `5cf285ac84db` |
+| New workspace | 13 | 0 | `677bf174e53c` |
+| New Nx | 14 | 0 | `be3db382de1a` |
+
+The audit rejected all seven baseline locks and found 14 distinct advisories across them, including the [Vite development server issue](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). GitHub counts repository alerts by file. Zero findings apply only to these resolutions and queries. Check future resolutions, registry updates, existing projects and remote alerts separately.
+
+Vue Test Utils pulls in js-beautify. Fixing glob there and minimatch under editorconfig required major version changes. Only js-beautify 2.0.3 gets glob 14.0.7. Only editorconfig 3.0.2 and Nx 24.1.1 get minimatch 11.0.13. [Reassess these overrides](engineering-governance.md) and try removing them on parent upgrades. Public installation, AI comparisons and human evaluation were outside this run.
+
+The initial local run passed 45 Node tests, 55 Python tests and the root governance suite. The dual-suite example retained its three expected misses and demonstrated repair and recovery. All five standalone E2E entries across the three existing layouts passed the stale-build and related checks after adoption. Second passes made no changes. All three new layouts matched the audited lock digests and passed frozen installs, component mounting and interaction, HTML output, file matching and indentation, production builds, Chromium, fault recovery, commit checks and knowledge history checks. Nx cache hits and invalidation passed. The live knowledge service was not exercised. Hosted CI remains unverified.
+
+<a id="overrides-116"></a>
+
+### Review of the three temporary overrides
+
+Each trial removed one override from a fresh Nx project and resolved and audited the lockfile without running the affected dependencies. With all three overrides the audit reported zero advisories.
+
+| Parent and child | Upstream constraint | Resolution and findings after removal |
+| --- | --- | --- |
+| js-beautify 2.0.3 → glob | `^13.0.6` | glob 13.0.7 and minimatch 10.2.6 had 4 moderate findings in total |
+| editorconfig 3.0.2 → minimatch | `~10.2.4` | minimatch 10.2.6 had 2 moderate findings, also counted above |
+| Nx 24.1.1 → minimatch | `11.0.8` | minimatch 11.0.8 had 1 low finding, also reproduced in a copy of the existing Nx example |
+
+These are version matches. Application exploitability was not tested. Retain the two major-version overrides and the Nx patch override pending parent updates. A single-package control without Nx passed the registry audit with a stale Nx override. The new dependency check rejected it.
+
+After review, Windows passed 46 Node tests, 55 Python tests, the root governance checks and full engineering checks for all three generated layouts. All seven lockfiles passed the override checks and registry audits. The candidate ZIP digest stayed the same.
+
+Windows and WSL Ubuntu 22.04 used the same generated Nx lockfile to check component interaction, recursive file selection and exclusions, per-directory indentation, Nx project filtering and caching, project checks and Chromium. Ubuntu used temporary browser libraries. The Linux check covered only the generated Nx layout. Hosted Ubuntu 24.04 remains unverified.
+
+## Historical record for 1.1.5
 
 **plumbline-skills-1.1.5.zip** · SHA-256 `110fc46881d9e50b280a5999c398f540ca2bb5cf905ddccf940ca4cb18cd0531`
 
@@ -118,14 +164,17 @@ python -B -X utf8 scripts/bundle/bundle.py check
 python -B -X utf8 scripts/bundle/bundle.py build
 python -B -X utf8 scripts/bundle/bundle.py verify
 python -B -X utf8 -m unittest discover -s scripts/bundle -v
-node --test verification/dual-suite.test.mjs verification/existing.test.mjs verification/new-projects.test.mjs verification/efficiency.test.mjs
+pnpm install --frozen-lockfile
+pnpm check
+pnpm test:governance
+pnpm test:dependencies
 node verification/dual-suite.mjs --install-browser
 node verification/existing.mjs
 node verification/new-projects.mjs
 git status --porcelain
 ```
 
-With populated pnpm metadata, packages and Chromium, use the [offline variants](acceptance.md). The [workflow](../.github/workflows/engineering-standards.yml) checks snapshots, packaging and tests on both runners. Manual dispatch adds all three browser commands.
+With populated pnpm metadata, packages and Chromium, use the [offline variants](acceptance.md) for engineering behavior. The audit still requires network access. The [workflow](../.github/workflows/engineering-standards.yml) checks snapshots, packaging and tests on both runners. Manual dispatch adds the online audit and all three browser commands.
 
 ## Evidence and maintenance
 
@@ -173,7 +222,7 @@ An invited developer independently asked an assistant to inspect a prepared copy
 
 [Evaluation plan](planning/first-release.md#human) · [Existing project guide](human-evaluation.md) · [Blank record](human-evaluation.md#record) · [Criteria](planning/first-release.md#criteria)
 
-Prioritize how the revised homepage informs the decision, what 1.1.5 delivers on an existing project and how the changes help or hinder subsequent work. Prefer a fresh session in the usual assistant without exposure to the plan or earlier findings. Note relevant prior context and working directory instructions. Observe project rules and automated checks. Ordinary development need not invoke the Skill again.
+Prioritize how the revised homepage informs the decision, what 1.1.6 delivers on an existing project and how the changes help or hinder subsequent work. Prefer a fresh session in the usual assistant without exposure to the plan or earlier findings. Note relevant prior context and working directory instructions. Observe project rules and automated checks. Ordinary development need not invoke the Skill again.
 
 Aim for two developers, one independent adoption and one new project. Follow the new project through its first needed feature if available. Leave follow-up pending if there is no real task. Cover at least one first public install through invocation when feasible. Preserve the initial choice. If versions differ, continue with a trusted candidate only with participant consent and within scope. [Record evidence by version](human-evaluation.md#evidence). Reuse, preinstallation and local trials cannot establish a first public install.
 

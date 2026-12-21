@@ -10,6 +10,8 @@ sources:
   - docs/planning/first-release.md
   - docs/human-evaluation.zh-CN.md
   - skills/engineering-standards/SKILL.md
+  - skills/engineering-standards/scripts/scaffold.mjs
+  - verification/dependencies.mjs
   - scripts/bundle/test_guides.py
 ---
 
@@ -31,5 +33,7 @@ sources:
 2026-12-19，维护者确认真人验收以开发者借助日常助手作决定、实际使用和理解结果的行为为据。为避免引导，先观察自然选择和实际工作，结束后再补问代价，区分首页对比的自然发现与提示后评价。分别判断可用性、工程有效性和产品价值，保留负面结论，不能靠替换参与者满足预期。探索性覆盖目标和一致好评不作为发布硬门槛。详见[首版判据](../../planning/first-release.md#criteria)与[存量主持流程](../../human-evaluation.zh-CN.md)。
 
 2026-12-20，维护者明确[验收证据边界](../../human-evaluation.zh-CN.md#evidence)。仅浏览指引可以证明发现，需有当前任务的调用或依指引执行的操作才能确认实际使用，落实情况另核对成果与验证。记录既有会话影响和版本切换，不能将不同版本的安装和使用拼成一次独立完成。日常开发未再次主动调用不算失败。
+
+2026-12-22，维护者确认在首版依赖安全维护中保留新建能力和现有生成器。生成器负责三种布局的工程基线，开发者仍通过 AI 委托。仓库告警只覆盖平台识别的文件，模板实际解析的依赖可能不同。维护者另从审定安装包生成工程并[审计锁文件](../../verification.zh-CN.md)。调整生成方式时需复核预览、目录保护、知识绑定和行为验收。
 
 调整使用入口、交付范围、指南测试或验收目标时复核本决定。
