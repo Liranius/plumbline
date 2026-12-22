@@ -6,6 +6,8 @@ First release candidate, 2026-12-22. Still unpublished. The planned product rele
 
 **plumbline-skills-1.1.6.zip** · SHA-256 `52fb95636d20d2eb91cf46ddd81958844c6303ea56df514f969920b4b0152464`
 
+[Hosted checks and dependency alerts](#hosted-116) · [Installation, invocation and upgrades](#installation-116)
+
 <a id="dependencies-116"></a>
 
 ## Dependency security in 1.1.6
@@ -26,9 +28,9 @@ On 2026-12-22 we ran the [same audit](verification.md) on Windows with Node 24.2
 
 The audit rejected all seven baseline locks and found 14 distinct advisories across them, including the [Vite development server issue](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). GitHub counts repository alerts by file. Zero findings apply only to these resolutions and queries. Check future resolutions, registry updates, existing projects and remote alerts separately.
 
-Vue Test Utils pulls in js-beautify. Fixing glob there and minimatch under editorconfig required major version changes. Only js-beautify 2.0.3 gets glob 14.0.7. Only editorconfig 3.0.2 and Nx 24.1.1 get minimatch 11.0.13. [Reassess these overrides](engineering-governance.md) and try removing them on parent upgrades. Public installation, AI comparisons and human evaluation were outside this run.
+Vue Test Utils pulls in js-beautify. Fixing glob there and minimatch under editorconfig required major version changes. Only js-beautify 2.0.3 gets glob 14.0.7. Only editorconfig 3.0.2 and Nx 24.1.1 get minimatch 11.0.13. [Reassess these overrides](engineering-governance.md) and try removing them on parent upgrades. We checked [public installation](#installation-116) separately after the merge. This run excluded AI comparisons and human evaluation.
 
-The initial local run passed 45 Node tests, 55 Python tests and the root governance suite. The dual-suite example retained its three expected misses and demonstrated repair and recovery. All five standalone E2E entries across the three existing layouts passed the stale-build and related checks after adoption. Second passes made no changes. All three new layouts matched the audited lock digests and passed frozen installs, component mounting and interaction, HTML output, file matching and indentation, production builds, Chromium, fault recovery, commit checks and knowledge history checks. Nx cache hits and invalidation passed. The live knowledge service was not exercised. Hosted CI remains unverified.
+The initial local run passed 45 Node tests, 55 Python tests and the root governance suite. The dual-suite example retained its three expected misses and demonstrated repair and recovery. All five standalone E2E entries across the three existing layouts passed the stale-build and related checks after adoption. Second passes made no changes. All three new layouts matched the audited lock digests and passed frozen installs, component mounting and interaction, HTML output, file matching and indentation, production builds, Chromium, fault recovery, commit checks and knowledge history checks. Nx cache hits and invalidation passed. The live knowledge service was not exercised.
 
 <a id="overrides-116"></a>
 
@@ -46,7 +48,51 @@ These are version matches. Application exploitability was not tested. Retain the
 
 After review, Windows passed 46 Node tests, 55 Python tests, the root governance checks and full engineering checks for all three generated layouts. All seven lockfiles passed the override checks and registry audits. The candidate ZIP digest stayed the same.
 
-Windows and WSL Ubuntu 22.04 used the same generated Nx lockfile to check component interaction, recursive file selection and exclusions, per-directory indentation, Nx project filtering and caching, project checks and Chromium. Ubuntu used temporary browser libraries. The Linux check covered only the generated Nx layout. Hosted Ubuntu 24.04 remains unverified.
+Windows and WSL Ubuntu 22.04 used the same generated Nx lockfile to check component interaction, recursive file selection and exclusions, per-directory indentation, Nx project filtering and caching, project checks and Chromium. Ubuntu used temporary browser libraries. The Linux check covered only the generated Nx layout.
+
+<a id="hosted-116"></a>
+
+## Hosted checks and dependency alerts for 1.1.6
+
+On 2026-12-22, commit `d7465c57` on [PR #4](https://github.com/Liranius/plumbline/pull/4) passed [regular CI](https://github.com/Liranius/plumbline/actions/runs/50850962950) and the [manual engineering workflow](https://github.com/Liranius/plumbline/actions/runs/50851382149). Windows and Ubuntu 24.04 each passed 46 Node tests, 55 Python tests and root governance checks. Both platforms produced the candidate ZIP digest shown above.
+
+In the manual workflow, all seven lockfile digests matched the [local audit results](#dependencies-116) on each platform. Online audits found no advisories. Both platforms passed the dual-suite fault and recovery checks, all five standalone E2E entries across three existing layouts and Chromium checks for all three new layouts. The second adoption pass made no changes in any layout.
+
+The rebased commit [`531effef`](https://github.com/Liranius/plumbline/commit/531effeff6033ac186763dc00e2ce5cebbe760000c5c963764815ce1724c0645) had the same file tree as the PR commit. [Regular CI on main](https://github.com/Liranius/plumbline/actions/runs/50855192876) passed. The manual engineering workflow ran on the PR commit before the merge.
+
+After the merge we matched GitHub Dependabot alerts by number. All 50 original alerts had a fix timestamp and the state `fixed`. None were dismissed. A separate check of open alerts found no new ones.
+
+| Alert scope | Critical | High | Medium | Low | Fixed | Open at the time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Repository files | 6 | 6 | 32 | 6 | 50 | 0 |
+
+<a id="installation-116"></a>
+
+## Installation, invocation and upgrades for 1.1.6
+
+On 2026-12-22 we tested fresh installs and upgrades for three user-level routes on Windows. The 1.1.5 baseline was `5d683798`. Fresh installs used the built-in installer pinned to `531effef` or [Vercel Skills CLI 1.11.0](distribution.md#vercel) following the default branch at that same commit. Each Vercel install targeted one assistant with `-g --copy`. We passed no auto-confirmation flags to `skills add`.
+
+All 69 files in each of the six installations matched the reviewed 1.1.6 snapshot byte for byte. All three backups matched 1.1.5. We verified the source, path, copy mode and Git tree hash of both Skills in all four Vercel install locks. Personal Skills and the project directories used for installation were unchanged.
+
+| User-level installation | Discovery after fresh install and upgrade | Actual invocation |
+| --- | --- | --- |
+| Codex built-in installer | Both Skills discovered automatically both times | Preview and read-only inspection after installation, then preview and Nx generation after upgrade |
+| Vercel → Codex | No automatic discovery in either isolated user directory. Both appeared after explicitly adding the search path | Single-package previews after installation and upgrade |
+| Vercel → Claude Code 2.1.353 | Offline initialization listed both Skills both times | No Claude model call |
+
+**Discovery and invocation were tested separately.** The discovery results in the table came from fresh isolated environments. The desktop command service blocked the first model call. Subsequent calls used standalone Codex CLI 0.179.0 with personal copies disabled for that process and the verified install path explicitly selected. Automatic discovery in a regular Codex user environment after Vercel installation remains unverified. We did not repeat the bilingual installation request matrix.
+
+**Upgrade from 1.1.5.** After installing 1.1.5 with the built-in installer, we backed up both directories, moved them out of discovery paths and installed 1.1.6 at the specified commit. Vercel failed to install the old version from a GitHub `tree/<commit>/skills` URL. It treated the 64-character SHA-256 ID as a branch name and reported that the branch did not exist.
+
+Both Vercel upgrades used a **simulated baseline**. Installation from a local mirror produced files matching the old commit, but the install lock recorded the current online tree hash for the engineering Skill. After backup, we restored only that field to the old Git tree hash in the test copy. We then followed the [upgrade guide](distribution.md#upgrade) to update the named pair from the public default branch. Both runs updated only `engineering-standards` and retained the unchanged `basic-memory-setup`. We did not test untouched historical installations, local customizations or recovery from interrupted upgrades.
+
+**Task results**
+
+- **Single-package preview.** All three runs returned `planned` with 42 files without creating the target directory.
+- **Read-only inspection.** The model identified undeclared runtime dependencies, possible stale builds in standalone E2E and gaps in focused-test protection in a copy of the public Nx example. We left the example unchanged.
+- **Nx generation.** The model generated 45 initial files. Each matched its counterpart from a separate run of the same generator byte for byte. The model's task ended at generation. Its ability to complete the security audit autonomously remains unverified.
+- **Independent checks.** We installed dependencies offline, formatted the model-generated project and installed hooks. Project checks, 24 unit tests, 1 Chromium smoke test and knowledge source checks passed. Git initially rejected the directory because the sandbox used a different owner. After verification, we trusted only that temporary path for the checking process.
+- **Dependencies and recovery.** Both projects had the lockfile digest prefix `be3db382de1a`. The separate copy passed checks for all three overrides, fault recovery, commits and knowledge history. Its online audit covered 553 dependencies and found no advisories. We ran neither the live knowledge service nor a human evaluation.
 
 ## Historical record for 1.1.5
 

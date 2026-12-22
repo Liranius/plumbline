@@ -44,6 +44,8 @@
 
 准备 Git、Node.js（可用 24.21.0）和 `npx`，核对[助手标识及搜索目录](https://github.com/vercel-labs/skills/blob/v1.11.0/docs/agents.md)。无法确认当前助手标识或安装位置时先停止。
 
+**需要固定提交时，跳过下方的默认分支委托。** Plumbline 使用 64 位十六进制的 SHA-256 提交号。Vercel Skills CLI 1.11.0 在解析 GitHub `tree/<提交号>/skills` 时只识别 40 位十六进制提交号。[本次复验](release-candidate.zh-CN.md#installation-116)中，CLI 把完整提交号当作分支名，安装失败。不要截短提交号。Codex 可用[内置安装器](#codex)为两项指定同一个完整 `--ref`，其他助手可用[可信源码或 ZIP](#controlled)。
+
 **先检查，再安装。** Vercel Skills CLI 1.11.0 检测到 AI 代理时可能自动确认。即使没加 `-y`，重复 `add` 也可能直接覆盖本地修改。看到 `overwrites` 时安装可能已经在进行。请把完整委托发给助手，避免只复制命令。
 
 > 请为当前助手安装 `engineering-standards` 和 `basic-memory-setup`。先确认助手标识，只读检查项目级、用户级和共享 Skill 目录及链接。已有任一项或无法核实时停止，报告路径、来源和版本，不覆盖、不更新。仅当两项都不存在时，用 Vercel Skills CLI（`npx skills@1.11.0`）的 `add` 从 `Liranius/plumbline/skills` 安装。用两个 `--skill` 分别指定这两项，`-a` 仅指定当前助手，使用 `-g --copy`。不要向 `skills add` 传入 `-y` 或 `--yes`。如出现覆盖提示，立即取消。核对两项同级、来自同一提交，不改项目。
