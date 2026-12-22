@@ -98,6 +98,26 @@ class GuideTests(unittest.TestCase):
                     self.assertNotRegex(command, r'(?<![\w-])(?:-y|--yes|--all)\b')
                 self.assertIn('$engineering-standards', section(install, 'loaded'))
 
+    def test_vercel_pin_warning_precedes_the_default_branch_request(self):
+        for lang, suffix, branch, failure in [
+            ('zh', '.zh-CN.md', '默认分支', '分支名'),
+            ('en', '.md', 'default branch', 'branch name'),
+        ]:
+            with self.subTest(language=lang):
+                page = guide('docs/distribution', lang)
+                vercel = section(page, 'vercel')
+                lead = vercel.split(install_request(vercel, 'Vercel Skills CLI'))[0]
+                warning, = [p for p in lead.split('\n\n') if '`tree/<' in p]
+                for marker in ('1.11.0', branch, failure,
+                               '(#codex)', '`--ref`', '(#controlled)', 'ZIP',
+                               f'(release-candidate{suffix}#installation-116)'):
+                    self.assertIn(marker, warning)
+                self.assertRegex(warning, r'64(?: 位十六进制的|-character) SHA-256')
+                self.assertRegex(warning, r'40(?: 位十六进制提交号|-character hexadecimal commit IDs)')
+                self.assertIn('不要截短' if lang == 'zh' else 'Do not truncate', warning)
+                self.assertIn('`--ref`', section(page, 'codex'))
+                self.assertIn(f'(verification{suffix}#controlled)', section(page, 'controlled'))
+
     def test_vercel_requests_forbid_auto_confirmation_and_cancel_overwrites(self):
         for lang, rule, cancel in [
             ('zh', '不要向 `skills add` 传入 `-y` 或 `--yes`。', '如出现覆盖提示，立即取消。'),
@@ -190,6 +210,72 @@ class GuideTests(unittest.TestCase):
                          [[str(v), '0'] for v in (2, 9, 9, 10, 13, 13, 14)])
         for row in rows[0]:
             self.assertRegex(row[2], r'^`[a-f0-9]{12}`$')
+
+    def test_candidate_116_records_hosted_runs_and_dependabot_outcome(self):
+        repo = 'https://github.com/Liranius/plumbline'
+        merged = '531effeff6033ac186763dc00e2ce5cebbe760000c5c963764815ce1724c0645'
+        for lang, columns in [
+            ('zh', ['严重', '高危', '中危', '低危', '已修复', '当时仍开放']),
+            ('en', ['Critical', 'High', 'Medium', 'Low', 'Fixed', 'Open at the time']),
+        ]:
+            with self.subTest(language=lang):
+                record = candidate_record(lang, 'hosted-116')
+                self.assertIn(f'({repo}/pull/4)', record)
+                self.assertIn(f'[`{merged[:8]}`]({repo}/commit/{merged})', record)
+                for commit, runs in [('d7465c57', ['50850962950', '50851382149']),
+                                     (merged[:8], ['50855192876'])]:
+                    paragraph, = [p for p in record.split('\n\n') if f'`{commit}`' in p]
+                    self.assertCountEqual(re.findall(re.escape(repo) + r'/actions/runs/(\d+)\)', paragraph),
+                                          runs)
+                for marker in ('Windows', 'Ubuntu 24.04', '(#dependencies-116)',
+                               'Dependabot', '`fixed`'):
+                    self.assertIn(marker, record)
+                for count, suite in [(46, 'Node'), (55, 'Python')]:
+                    self.assertRegex(record, rf'\b{count} (?:项 )?{suite}\b')
+                header = next(line for line in record.splitlines() if line.startswith('|'))
+                self.assertEqual([cell.strip() for cell in header.strip('|').split('|')][1:], columns)
+                row, = table_rows(record)
+                self.assertEqual(row[1:], ['6', '6', '32', '6', '50', '0'])
+
+    def test_candidate_116_separates_installation_discovery_and_task_results(self):
+        for lang, suffix, automatic, manual, offline, simulated, checked in [
+            ('zh', '.zh-CN.md', '两次均自动发现', '未自动发现', '未调用 Claude 模型', '模拟起点',
+             '独立验收'),
+            ('en', '.md', 'discovered automatically both times', 'No automatic discovery',
+             'No Claude model call', 'simulated baseline', 'Independent checks'),
+        ]:
+            with self.subTest(language=lang):
+                record = candidate_record(lang, 'installation-116')
+                for marker in ('531effef', '5d683798', '1.1.6', '1.1.5', '0.179.0', '1.11.0',
+                               '`-g --copy`', f'(distribution{suffix}#vercel)',
+                               f'(distribution{suffix}#upgrade)'):
+                    self.assertIn(marker, record)
+                self.assertRegex(record, r'\b69 (?:个文件|files)')
+                native, codex, claude = table_rows(record)
+                self.assertIn('Codex', native[0])
+                self.assertIn(automatic, native[1])
+                self.assertIn('Nx', native[2])
+                self.assertIn('Vercel', codex[0])
+                self.assertIn('Codex', codex[0])
+                self.assertIn(manual, codex[1])
+                self.assertIn('预览' if lang == 'zh' else 'previews', codex[2])
+                self.assertIn('Claude Code 2.1.353', claude[0])
+                self.assertIn(offline, claude[2])
+                upgrade, = [p for p in record.split('\n\n') if simulated in p]
+                for marker in ('Vercel', *bundle.NAMES):
+                    self.assertIn(marker, upgrade)
+                # Keep each measurement with the task that produced it.
+                tasks = [line for line in record.splitlines() if line.startswith('- ')]
+                for label, metrics in [
+                    ('`planned`', ['42']),
+                    ('Nx 新建' if lang == 'zh' else 'Nx generation', ['45']),
+                    (checked, ['24', '1', 'Chromium']),
+                    ('`be3db382de1a`', ['553']),
+                ]:
+                    matching = [line for line in tasks if label in line]
+                    self.assertEqual(len(matching), 1, label)
+                    for metric in metrics:
+                        self.assertRegex(matching[0], rf'\b{metric}\b')
 
     def test_candidate_separates_discovery_invocation_and_unverified_routes(self):
         for lang, suffix, offline, manual in [
